@@ -180,7 +180,7 @@ func (m *Model) tick() tea.Cmd {
 	}
 	return tea.Tick(interval, func(t time.Time) tea.Msg { return tickMsg(t) })
 }
-func (m *Model) Init() tea.Cmd { return tea.Batch(m.readDir(), m.tick()) }
+func (m *Model) Init() tea.Cmd { return tea.Batch(m.readDir(), m.tick(), watchFolder()) }
 func (m *Model) readDir() tea.Cmd {
 	m.listID++
 	id, path, hidden := m.listID, m.dir, m.hidden
@@ -395,6 +395,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.showActive()
 		}
 		return m, m.previewSelection()
+	case folderTickMsg:
+		return m, m.checkFolder()
+	case folderCheckMsg:
+		return m, tea.Batch(m.folderChanged(v), watchFolder())
 	case listMsg:
 		if v.id != m.listID {
 			return m, nil
@@ -403,12 +407,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.notice = v.err.Error()
 			return m, nil
 		}
-		m.allEntries = v.entries
-		m.entries = browser.Filter(v.entries, m.filter)
-		m.sortEntries()
-		if !m.resultsMode && m.filter == "" && filepath.Dir(m.dir) != m.dir {
-			m.entries = append([]browser.Entry{{Path: filepath.Dir(m.dir), Name: "..", Dir: true}}, m.entries...)
-		}
+		m.setEntries(v.entries)
 		m.cursor = 0
 		if len(m.entries) > 1 && m.entries[0].Name == ".." {
 			m.cursor = 1

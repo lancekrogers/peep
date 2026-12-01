@@ -32,6 +32,8 @@ cannot be combined with positional paths. Add `--play` only for a list containin
 playable media files. Keyboard input uses `/dev/tty`, so an interactive terminal
 is still required; the default mode starts silently.
 
+The open folder updates on its own. Files added, removed or renamed by other programs appear within about two seconds, without moving the selection or interrupting playback.
+
 ## Controls
 
 | Key | Action |
