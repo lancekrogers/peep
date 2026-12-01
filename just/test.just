@@ -42,6 +42,7 @@ test-tui: build fixtures
     python3 scripts/browser-smoke.py
     python3 scripts/explorer-smoke.py
     python3 scripts/folder-watch-smoke.py
+    python3 scripts/preview-switch-smoke.py
     python3 scripts/pdf-smoke.py
 
 # Browser filters, sorting, symlinks, focused text search, and live folder refresh.

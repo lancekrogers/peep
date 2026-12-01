@@ -85,6 +85,9 @@ type Model struct {
 	graphics                                  *render.KittyWriter
 	nativePNG                                 []byte
 	nativeRevision                            int
+	previews                                  *previewCache
+	previewLoading, prefetching               bool
+	moveDir, lastCursor                       int
 	previewError                              string
 	timeline                                  bool
 	ctx                                       context.Context
@@ -207,11 +210,22 @@ func (m *Model) previewSelection() tea.Cmd {
 	m.previewID++
 	m.frames = nil
 	m.pending = nil
-	m.rows = nil
-	m.nativePNG = nil
 	m.displayingActive = false
 	m.previewError = ""
+	m.previewLoading = false
+	if m.cursor != m.lastCursor {
+		m.moveDir = 1
+		if m.cursor < m.lastCursor {
+			m.moveDir = -1
+		}
+		m.lastCursor = m.cursor
+	}
 	entry := m.selected()
+	// Keep the current picture on screen until the next one is ready.
+	if entry == nil || !isMedia(entry.Kind) {
+		m.rows = nil
+		m.nativePNG = nil
+	}
 	if entry == nil || entry.Dir {
 		m.preview = media.Info{}
 		if !m.transportVisible() {
@@ -226,6 +240,10 @@ func (m *Model) previewSelection() tea.Cmd {
 	if entry.Kind == "" {
 		return m.readDocument(entry.Path)
 	}
+	if m.cachedSelection(entry) {
+		return m.prefetchNeighbours()
+	}
+	m.previewLoading = true
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.previewCancel = cancel
 	id, path := m.previewID, entry.Path
@@ -247,8 +265,11 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 	m.previewID++
 	m.frames = nil
 	m.pending = nil
-	m.rows = nil
-	m.nativePNG = nil
+	if !info.HasVisual || (active && info.Kind == media.Audio) {
+		m.rows = nil
+		m.nativePNG = nil
+		m.previewLoading = false
+	}
 	m.displayingActive = active
 	m.firstFrameAt = time.Time{}
 	m.frameTimes = nil
@@ -446,10 +467,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if v.err != nil {
 			m.notice = v.err.Error()
 			m.previewError = v.err.Error()
+			m.clearPicture()
 			return m, nil
 		}
 		m.notice = ""
 		return m, m.startFrames(v.info, 0, false)
+	case prefetchMsg:
+		return m, m.prefetched(v)
 	case spectrumMsg:
 		if v.id != m.spectrumID {
 			return m, nil
@@ -478,10 +502,17 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if v.err != nil {
 			m.previewError = v.err.Error()
 			m.notice = v.err.Error()
+			m.clearPicture()
 			return m, nil
 		}
 		m.nativePNG = v.png
 		m.nativeRevision++
+		m.rows = nil
+		if m.previewLoading {
+			m.previewLoading = false
+			m.remember(v.png)
+			return m, m.prefetchNeighbours()
+		}
 	case frameMsg:
 		if v.id != m.previewID {
 			return m, nil
@@ -493,6 +524,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if v.frame.Err != nil {
 			m.notice = v.frame.Err.Error()
 			m.previewError = v.frame.Err.Error()
+			m.clearPicture()
 			m.frames = nil
 			return m, nil
 		}
@@ -688,6 +720,11 @@ func (m *Model) refilter() tea.Cmd {
 	return m.previewSelection()
 }
 
+func (m *Model) clearPicture() {
+	m.nativePNG = nil
+	m.rows = nil
+	m.previewLoading = false
+}
 func (m *Model) showFrame(f media.Frame) {
 	m.frameTimes = append(m.frameTimes, time.Now())
 	m.frameTimes = recentFrames(m.frameTimes, time.Now())
