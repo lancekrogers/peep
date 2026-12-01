@@ -58,12 +58,12 @@ func FramesAtFPS(ctx context.Context, path string, width, height int, start floa
 		if !single {
 			filter = fmt.Sprintf("fps=%g,", fps) + filter
 		}
-		args := []string{"-v", "error", "-nostdin", "-threads", "1"}
+		args := []string{"-v", "error", "-nostdin"}
 		// Seeking even to zero can discard the only JPEG packet. Stills never seek.
 		if start > 0 {
 			args = append(args, "-ss", fmt.Sprintf("%.3f", start))
 		}
-		args = append(args, "-i", path, "-an", "-sn", "-vf", filter, "-threads", "1")
+		args = append(args, "-i", path, "-an", "-sn", "-vf", filter)
 		if single {
 			args = append(args, "-frames:v", "1")
 		}

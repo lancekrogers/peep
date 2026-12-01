@@ -52,7 +52,7 @@ type Model struct {
 	resultPaths                               []string
 	resultBase, resultRoot, resultSelected    string
 	targetFPS                                 int
-	videoStarted                              time.Time
+	firstFrameAt                              time.Time
 	frameTimes                                []time.Time
 	navCount                                  int
 	navG                                      bool
@@ -250,7 +250,7 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 	m.rows = nil
 	m.nativePNG = nil
 	m.displayingActive = active
-	m.videoStarted = time.Now()
+	m.firstFrameAt = time.Time{}
 	m.frameTimes = nil
 	m.preview = info
 	m.previewError = ""
@@ -501,8 +501,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.backend != nil && m.state == "Playing" {
 				m.position = m.backend.Snapshot().Position
 			}
+			// A fresh decoder seeks to the previous keyframe, so its first frame
+			// can be late. Judge lag only after it has had time to catch up.
+			if m.firstFrameAt.IsZero() {
+				m.firstFrameAt = time.Now()
+			}
 			if m.position-v.frame.Time > m.frameTolerance() {
-				if m.state == "Playing" && m.position-v.frame.Time > 1 && time.Since(m.videoStarted) > 2*time.Second {
+				if m.state == "Playing" && m.position-v.frame.Time > 1 && time.Since(m.firstFrameAt) > 2*time.Second {
 					return m, m.restartVideoFrames()
 				}
 				return m, m.nextFrame()
