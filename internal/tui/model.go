@@ -267,10 +267,10 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 		return func() tea.Msg { png, err := media.PreviewPNG(ctx, path); return nativeMsg{id, png, err} }
 	}
 	if m.graphics != nil {
-		m.frames = media.NativeFramesAtFPS(ctx, info.Path, start, float64(m.videoFPS()))
+		m.frames = media.NativeFramesAtFPS(ctx, info.Path, start, float64(m.decodeFPS(info)))
 	} else {
 		w, h := m.dimensions()
-		m.frames = media.FramesAtFPS(ctx, info.Path, w, h, start, !active || info.Kind == media.Image || info.Kind == media.Audio, float64(m.videoFPS()))
+		m.frames = media.FramesAtFPS(ctx, info.Path, w, h, start, !active || info.Kind == media.Image || info.Kind == media.Audio, float64(m.decodeFPS(info)))
 	}
 	return m.nextFrame()
 }

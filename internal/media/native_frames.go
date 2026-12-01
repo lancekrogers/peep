@@ -32,7 +32,7 @@ func NativeFramesAtFPS(ctx context.Context, path string, start, fps float64) <-c
 			send(Frame{Err: fmt.Errorf("FPS must be between 1 and 60")})
 			return
 		}
-		args := []string{"-v", "error", "-nostdin"}
+		args := append([]string{"-v", "error", "-nostdin"}, hardwareDecode()...)
 		if start > 0 {
 			args = append(args, "-ss", fmt.Sprintf("%.3f", start))
 		}

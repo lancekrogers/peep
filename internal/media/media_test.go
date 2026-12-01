@@ -18,6 +18,13 @@ func TestClassify(t *testing.T) {
 		}
 	}
 }
+func TestParseRate(t *testing.T) {
+	for rate, want := range map[string]float64{"24/1": 24, "30000/1001": 30000.0 / 1001, "25": 25, "0/0": 0, "": 0, "x/1": 0, "24/0": 0} {
+		if got := parseRate(rate); got != want {
+			t.Errorf("parseRate(%q) = %v, want %v", rate, got, want)
+		}
+	}
+}
 func TestFixtures(t *testing.T) {
 	if os.Getenv("PEEP_INTEGRATION") == "" {
 		t.Skip("set PEEP_INTEGRATION=1 and run just fixtures")
@@ -33,6 +40,9 @@ func TestFixtures(t *testing.T) {
 			}
 			if info.Duration <= 0 {
 				t.Fatalf("missing duration: %+v", info)
+			}
+			if (info.Kind == Video || info.Kind == GIF) && info.FrameRate <= 0 {
+				t.Fatalf("missing frame rate: %+v", info)
 			}
 			if info.HasVisual {
 				frames := Frames(ctx, path, 60, 36, 0, info.Kind == Image)
