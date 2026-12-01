@@ -108,6 +108,33 @@ func TestFPSControlsDoNotInterceptTextOrChangeAudio(t *testing.T) {
 	}
 }
 
+func TestVideoRateIsCappedAtTheFileRate(t *testing.T) {
+	m := videoModel()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	m.ctx = ctx
+	m.active.FrameRate = 23.976
+	m.preview = m.active
+	m.SetVideoFPS(24)
+	id := m.previewID
+	m.cycleVideoFPS()
+	if m.videoFPS() != 30 || m.decodeFPS(m.active) != 24 || m.previewID != id {
+		t.Fatal("raising the target past the file's rate restarted the decoder")
+	}
+	if !strings.Contains(m.notice, "this file has 24") || !strings.Contains(m.videoFPSLabel(), "/24 FPS sent/target (file's rate)") {
+		t.Fatalf("capped rate not explained: %q / %q", m.notice, m.videoFPSLabel())
+	}
+	m.SetVideoFPS(12)
+	if m.decodeFPS(m.active) != 12 {
+		t.Fatal("a target below the file's rate was changed")
+	}
+	m.active.FrameRate = 0
+	m.SetVideoFPS(60)
+	if m.decodeFPS(m.active) != 60 {
+		t.Fatal("an unknown file rate capped the target")
+	}
+}
+
 func TestPausedOrEndedVideoDoesNotReplayBacklog(t *testing.T) {
 	for _, state := range []string{"Paused", "Ended"} {
 		m := videoModel()

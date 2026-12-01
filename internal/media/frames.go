@@ -6,10 +6,20 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"runtime"
 	"time"
 )
 
 const FPS = 12.0
+
+// hardwareDecode moves video decoding off the CPU on macOS. FFmpeg falls back
+// to software for codecs VideoToolbox cannot decode.
+func hardwareDecode() []string {
+	if runtime.GOOS == "darwin" {
+		return []string{"-hwaccel", "videotoolbox"}
+	}
+	return nil
+}
 
 type Frame struct {
 	PNG           []byte
@@ -59,6 +69,9 @@ func FramesAtFPS(ctx context.Context, path string, width, height int, start floa
 			filter = fmt.Sprintf("fps=%g,", fps) + filter
 		}
 		args := []string{"-v", "error", "-nostdin"}
+		if !single {
+			args = append(args, hardwareDecode()...)
+		}
 		// Seeking even to zero can discard the only JPEG packet. Stills never seek.
 		if start > 0 {
 			args = append(args, "-ss", fmt.Sprintf("%.3f", start))

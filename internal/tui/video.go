@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -15,10 +16,20 @@ func (m *Model) videoFPS() int {
 	}
 	return m.targetFPS
 }
+
+// decodeFPS caps the target at the file's own frame rate. Above it, ffmpeg
+// only encodes and sends duplicate pictures.
+func (m *Model) decodeFPS(info media.Info) int {
+	fps := m.videoFPS()
+	if source := int(math.Ceil(info.FrameRate)); source >= 1 && source < fps {
+		return source
+	}
+	return fps
+}
 func (m *Model) clockedVideo() bool {
 	return m.displayingActive && (m.active.Kind == media.Video || m.active.Kind == media.GIF)
 }
-func (m *Model) frameTolerance() float64 { return max(0.2, 1.0/float64(m.videoFPS())) }
+func (m *Model) frameTolerance() float64 { return max(0.2, 1.0/float64(m.decodeFPS(m.preview))) }
 func (m *Model) restartVideoFrames() tea.Cmd {
 	// Keep the last picture while the fresh decoder seeks to the audio clock.
 	png, rows := m.nativePNG, m.rows
@@ -37,9 +48,13 @@ func (m *Model) cycleVideoFPS() tea.Cmd {
 			break
 		}
 	}
+	before := m.decodeFPS(m.active)
 	m.targetFPS = next
 	m.notice = fmt.Sprintf("Video target %d FPS · F changes rate", next)
-	if m.displayingActive {
+	if after := m.decodeFPS(m.active); after < next {
+		m.notice = fmt.Sprintf("Video target %d FPS · this file has %d · F changes rate", next, after)
+	}
+	if m.displayingActive && m.decodeFPS(m.active) != before {
 		return m.restartVideoFrames()
 	}
 	return nil
@@ -55,11 +70,15 @@ func (m *Model) videoFPSLabel() string {
 	if m.active.Kind != media.Video && m.active.Kind != media.GIF {
 		return ""
 	}
+	fps, capped := m.decodeFPS(m.active), ""
+	if fps < m.videoFPS() {
+		capped = " (file's rate)"
+	}
 	if !m.displayingActive || m.state != "Playing" {
-		return fmt.Sprintf(" · %d FPS target · F rate", m.videoFPS())
+		return fmt.Sprintf(" · %d FPS target%s · F rate", fps, capped)
 	}
 	if m.graphics != nil {
-		return fmt.Sprintf(" · %d/%d FPS sent/target · F rate", m.graphics.FrameRate(), m.videoFPS())
+		return fmt.Sprintf(" · %d/%d FPS sent/target%s · F rate", m.graphics.FrameRate(), fps, capped)
 	}
-	return fmt.Sprintf(" · %d/%d FPS rendered/target · F rate", len(recentFrames(m.frameTimes, time.Now())), m.videoFPS())
+	return fmt.Sprintf(" · %d/%d FPS rendered/target%s · F rate", len(recentFrames(m.frameTimes, time.Now())), fps, capped)
 }

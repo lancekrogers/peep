@@ -42,6 +42,8 @@ type Info struct {
 	Width, Height        int
 	Title, Artist, Album string
 	HasVisual            bool
+	// FrameRate is the visual stream's average rate, or 0 when unknown.
+	FrameRate float64
 }
 
 func Probe(ctx context.Context, path string) (Info, error) {
@@ -64,6 +66,8 @@ func Probe(ctx context.Context, path string) (Info, error) {
 			CodecType     string `json:"codec_type"`
 			Width, Height int
 			Duration      string
+			AvgFrameRate  string `json:"avg_frame_rate"`
+			RFrameRate    string `json:"r_frame_rate"`
 		}
 	}
 	if err := json.Unmarshal(out, &data); err != nil {
@@ -79,6 +83,10 @@ func Probe(ctx context.Context, path string) (Info, error) {
 			info.HasVisual = true
 			info.Width = s.Width
 			info.Height = s.Height
+			info.FrameRate = parseRate(s.AvgFrameRate)
+			if info.FrameRate <= 0 {
+				info.FrameRate = parseRate(s.RFrameRate)
+			}
 		}
 		if info.Duration <= 0 {
 			info.Duration, _ = strconv.ParseFloat(s.Duration, 64)
@@ -104,4 +112,18 @@ func Probe(ctx context.Context, path string) (Info, error) {
 		info.Duration = 5
 	}
 	return info, nil
+}
+
+// parseRate reads an ffprobe rate such as "24000/1001"; "0/0" and junk give 0.
+func parseRate(rate string) float64 {
+	num, den, ok := strings.Cut(rate, "/")
+	if !ok {
+		den = "1"
+	}
+	n, err1 := strconv.ParseFloat(num, 64)
+	d, err2 := strconv.ParseFloat(den, 64)
+	if err1 != nil || err2 != nil || n <= 0 || d <= 0 {
+		return 0
+	}
+	return n / d
 }
