@@ -18,24 +18,41 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
-	if m.doc != nil && !m.help && (msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelDown) {
+	if msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelDown {
+		step := 1
+		if msg.Button == tea.MouseButtonWheelUp {
+			step = -1
+		}
 		l := m.layout()
 		x := 1
 		if l.files > 0 {
 			x += l.files + 1
 		}
-		if l.preview > 0 && msg.X >= x && msg.X < x+l.preview && msg.Y >= 3 && msg.Y < 3+l.body {
-			delta := 3
-			if msg.Button == tea.MouseButtonWheelUp {
-				delta = -3
-			}
+		inBody := msg.Y >= 3 && msg.Y < 3+l.body
+		overPreview := inBody && l.preview > 0 && msg.X >= x && msg.X < x+l.preview
+		if m.doc != nil && overPreview {
 			if m.pdf != nil {
-				return m.pdfNavigate("", 0, delta, false)
+				return m.pdfNavigate("", 0, 3*step, false)
 			}
-			m.scrollDocument(delta)
+			m.scrollDocument(3 * step)
 			return m.requestDocumentImages()
 		}
-		return nil
+		// Over the list, or over a picture, the wheel steps through files like j and k.
+		overList := inBody && l.files > 0 && msg.X >= 1 && msg.X < 1+l.files
+		if !overList && (m.doc != nil || !overPreview) {
+			return nil
+		}
+		if m.showQueue {
+			m.queueCursor = max(0, min(len(m.queue)-1, m.queueCursor+step))
+			return nil
+		}
+		next := max(0, min(len(m.entries)-1, m.cursor+step))
+		if next == m.cursor {
+			return nil
+		}
+		m.cursor = next
+		m.timeline = false
+		return m.previewSelection()
 	}
 	if msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft || m.help {
 		return nil

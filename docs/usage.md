@@ -39,6 +39,7 @@ The open folder updates on its own. Files added, removed or renamed by other pro
 | Key | Action |
 |---|---|
 | `j/k`, up/down | Select file; select queue entry when queue is open |
+| Mouse wheel over the list or a picture | Select previous / next file, like `k`/`j` |
 | `h/l`, left/right, `Backspace` | Parent / enter directory; return from a piped result's folder |
 | `Enter` | Enter directory, focus a document, or start selected media |
 | `gg`, `G`, `12G` / `12gg` | First, last, or numbered entry; rendered row in document focus |
