@@ -32,11 +32,11 @@ func NativeFramesAtFPS(ctx context.Context, path string, start, fps float64) <-c
 			send(Frame{Err: fmt.Errorf("FPS must be between 1 and 60")})
 			return
 		}
-		args := []string{"-v", "error", "-nostdin", "-threads", "1"}
+		args := []string{"-v", "error", "-nostdin"}
 		if start > 0 {
 			args = append(args, "-ss", fmt.Sprintf("%.3f", start))
 		}
-		args = append(args, "-i", path, "-an", "-sn", "-vf", fmt.Sprintf("fps=%g,scale=w='min(iw,1920)':h='min(ih,1080)':force_original_aspect_ratio=decrease", fps), "-threads", "1", "-f", "image2pipe", "-c:v", "png", "-compression_level", "1", "pipe:1")
+		args = append(args, "-i", path, "-an", "-sn", "-vf", fmt.Sprintf("fps=%g,scale=w='min(iw,1920)':h='min(ih,1080)':force_original_aspect_ratio=decrease", fps), "-f", "image2pipe", "-c:v", "png", "-compression_level", "1", "pipe:1")
 		cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr

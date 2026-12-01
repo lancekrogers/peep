@@ -19,7 +19,7 @@ func videoModel() *Model {
 	m.displayingActive = true
 	m.graphics = &render.KittyWriter{}
 	m.nativePNG = []byte("current")
-	m.videoStarted = time.Now()
+	m.firstFrameAt = time.Now()
 	return m
 }
 func TestVideoSkipsStaleFramesAndHoldsFutureFrames(t *testing.T) {
@@ -56,7 +56,7 @@ func TestVideoResyncKeepsPictureAndInvalidatesOldDecoder(t *testing.T) {
 	cancel()
 	m.ctx = ctx
 	m.position = 10
-	m.videoStarted = time.Now().Add(-3 * time.Second)
+	m.firstFrameAt = time.Now().Add(-3 * time.Second)
 	id := m.previewID
 	_, cmd := m.Update(frameMsg{id: id, ok: true, frame: media.Frame{Time: 1, PNG: []byte("stale")}})
 	if cmd == nil || m.previewID == id || string(m.nativePNG) != "current" {
@@ -68,6 +68,18 @@ func TestVideoResyncKeepsPictureAndInvalidatesOldDecoder(t *testing.T) {
 	m.Update(frameMsg{id: id, ok: true, frame: media.Frame{Time: 10, PNG: []byte("old decoder")}})
 	if string(m.nativePNG) != "current" {
 		t.Fatal("replaced decoder changed image")
+	}
+}
+func TestVideoGivesFreshDecoderTimeToCatchUp(t *testing.T) {
+	m := videoModel()
+	m.firstFrameAt = time.Time{}
+	m.state = "Playing"
+	m.position = 10
+	id := m.previewID
+	m.Update(frameMsg{id: id, ok: true, frame: media.Frame{Time: 7, PNG: []byte("late first frame")}})
+	m.Update(frameMsg{id: id, ok: true, frame: media.Frame{Time: 8, PNG: []byte("catching up")}})
+	if m.previewID != id || string(m.nativePNG) != "current" {
+		t.Fatal("restarted a decoder before it could catch up from its keyframe")
 	}
 }
 func TestFPSControlsDoNotInterceptTextOrChangeAudio(t *testing.T) {
