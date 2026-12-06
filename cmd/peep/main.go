@@ -18,6 +18,7 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/lancekrogers/peep/internal/player"
 	"github.com/lancekrogers/peep/internal/render"
+	"github.com/lancekrogers/peep/internal/settings"
 	"github.com/lancekrogers/peep/internal/tui"
 )
 
@@ -45,6 +46,7 @@ func run() error {
 	showVersion := flags.Bool("version", false, "show version")
 	renderer := flags.String("renderer", "auto", "image/video renderer: auto, kitty, or cells")
 	audio := flags.String("audio-output", "", "mpv audio output override (null for automated tests)")
+	volumeFlag := flags.Float64("volume", 0, "playback volume 0–100 for this run (default: the last volume you set, or 70)")
 	flags.Usage = func() {
 		fmt.Fprint(flags.Output(), "peep — terminal file previews and media\n\nUsage: peep [flags] [directory | files...]\n       peep setup [--yes]\n       rg -l PATTERN | peep\n       rg -l -0 PATTERN | peep --read0\n")
 		flags.PrintDefaults()
@@ -60,6 +62,12 @@ func run() error {
 	}
 	if *seekStep <= 0 {
 		return fmt.Errorf("--seek-step must be a positive duration")
+	}
+	volumeSet := false
+	flags.Visit(func(f *flag.Flag) { volumeSet = volumeSet || f.Name == "volume" })
+	volume, err := startVolume(volumeSet, *volumeFlag, settings.Volume)
+	if err != nil {
+		return err
 	}
 	if *install {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -166,7 +174,7 @@ func run() error {
 		fmt.Fprint(os.Stdout, "\x18\x1b\\\x1b[?2026l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l")
 		_ = term.Restore(input.Fd(), state)
 	}()
-	backend, err := player.New(ctx, *audio)
+	backend, err := player.New(ctx, *audio, volume)
 	notice := ""
 	if err != nil {
 		notice = err.Error()
@@ -184,6 +192,8 @@ func run() error {
 	}
 	model.SetSeekStep(*seekStep)
 	model.SetVideoFPS(*fps)
+	model.SetVolume(volume)
+	model.SetVolumeSaver(func(v float64) { _ = settings.SaveVolume(v) })
 	model.SetTerminalInput(input)
 	// Assemble escape sequences a terminal split across reads before Bubble Tea
 	// parses them; a fragment would otherwise surface as literal text and stray
