@@ -288,7 +288,8 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 		return func() tea.Msg { png, err := media.PreviewPNG(ctx, path); return nativeMsg{id, png, err} }
 	}
 	if m.graphics != nil {
-		m.frames = media.NativeFramesAtFPS(ctx, info.Path, start, float64(m.decodeFPS(info)))
+		w, h := m.videoBox()
+		m.frames = media.NativeFramesInBox(ctx, info.Path, start, float64(m.decodeFPS(info)), w, h)
 	} else {
 		w, h := m.dimensions()
 		m.frames = media.FramesAtFPS(ctx, info.Path, w, h, start, !active || info.Kind == media.Image || info.Kind == media.Audio, float64(m.decodeFPS(info)))
@@ -694,7 +695,8 @@ func (m *Model) syncGraphics() {
 		}
 		return
 	}
-	m.graphics.Set(m.nativePNG, m.nativeRevision, render.Placement{X: x, Y: 3, Columns: l.preview - 2, Rows: l.body}, visible)
+	cols, rows := previewCells(l)
+	m.graphics.Set(m.nativePNG, m.nativeRevision, render.Placement{X: x, Y: 3, Columns: cols, Rows: rows}, visible)
 }
 
 func (m *Model) refilter() tea.Cmd {
