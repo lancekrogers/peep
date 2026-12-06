@@ -18,7 +18,7 @@ func boxModel(width, height, cellW, cellH int) *Model {
 func TestVideoBoxFollowsThePane(t *testing.T) {
 	m := boxModel(80, 24, 8, 16)
 	m.focus = true
-	columns, rows := previewCells(m.layout())
+	_, _, columns, rows := m.pictureArea()
 	w, h := m.videoBox()
 	wantW, wantH := media.VideoBox(columns*8, rows*16)
 	if w != wantW || h != wantH {

@@ -21,7 +21,7 @@ func (m *Model) helpSections() []helpSection {
 			{"Backspace / Esc", "Parent folder / back"}, {"gg / G", "First / last entry"},
 			{"12G · 5j / 5k", "Jump to line; move by count"}, {"Ctrl+D / Ctrl+U", "Half page down / up"},
 			{"PgDn / PgUp", "Next / previous page"}, {"#", "Toggle relative line numbers"},
-			{"f / B", "Focus preview / browser only"}, {"H", "Show hidden files"},
+			{"f / B", "Focus preview / browser only"}, {"w", "Full window for video and images"}, {"H", "Show hidden files"},
 		}},
 		{"PLAYBACK", "115;185;240", []helpBinding{
 			{"Space / p", "Play / pause"}, {"s", "Stop and reset"},

@@ -80,6 +80,11 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if m.fullWindowActive() {
+		if cmd, handled := m.fullWindowKey(key); handled {
+			return cmd
+		}
+	}
 	if m.doc != nil && m.focus && !m.showQueue && !m.timeline {
 		switch key {
 		case "/", "ctrl+f":
@@ -213,8 +218,11 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		return m.resizeFrame()
 	case "f":
 		m.timeline = false
+		m.fullWindow = false
 		m.focus = !m.focus
 		return m.resizeFrame()
+	case "w":
+		return m.toggleFullWindow()
 	case "Q":
 		m.timeline = false
 		m.showQueue = !m.showQueue
@@ -273,6 +281,7 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		if !m.showQueue {
 			if e := m.selected(); e != nil && !e.Dir && e.Kind == "" {
 				m.focus = true
+				m.fullWindow = false
 				m.browserOnly = false
 				return m.resizeFrame()
 			}
