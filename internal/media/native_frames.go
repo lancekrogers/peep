@@ -10,6 +10,33 @@ import (
 	"os/exec"
 )
 
+const (
+	// nativeMaxWidth and nativeMaxHeight bound NativeFrames and NativeFramesAtFPS.
+	nativeMaxWidth, nativeMaxHeight = 1920, 1080
+	// VideoCapWidth and VideoCapHeight bound video playback in a graphics terminal.
+	// Film grain makes a 1080p PNG about 8.5 MB; at 12 FPS that is far more than a
+	// terminal can decode. 960×540 is about a quarter of the data.
+	VideoCapWidth, VideoCapHeight = 960, 540
+	minVideoSide                  = 16
+)
+
+// VideoBox returns the pixel box video frames are fitted in for a pane paneW × paneH
+// pixels. A zero or negative side means the pane size is unknown and only the cap applies.
+func VideoBox(paneW, paneH int) (w, h int) {
+	w, h = VideoCapWidth, VideoCapHeight
+	if paneW > 0 {
+		w = max(minVideoSide, min(w, paneW))
+	}
+	if paneH > 0 {
+		h = max(minVideoSide, min(h, paneH))
+	}
+	return w, h
+}
+
+func nativeFilter(fps float64, maxW, maxH int) string {
+	return fmt.Sprintf("fps=%g,scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease", fps, maxW, maxH)
+}
+
 // NativeFrames preserves video detail as PNG frames rather than terminal cells.
 // Resolution, configurable sampling, and a two-frame queue bound decoder work.
 func NativeFrames(ctx context.Context, path string, start float64) <-chan Frame {
@@ -17,6 +44,13 @@ func NativeFrames(ctx context.Context, path string, start float64) <-chan Frame 
 }
 
 func NativeFramesAtFPS(ctx context.Context, path string, start, fps float64) <-chan Frame {
+	return NativeFramesInBox(ctx, path, start, fps, nativeMaxWidth, nativeMaxHeight)
+}
+
+// NativeFramesInBox is NativeFramesAtFPS with the frames fitted inside maxW × maxH pixels.
+// Aspect ratio is kept and nothing is upscaled. Terminals take each PNG as base64 text,
+// so the box sets how much data one second of video costs them.
+func NativeFramesInBox(ctx context.Context, path string, start, fps float64, maxW, maxH int) <-chan Frame {
 	out := make(chan Frame, 2)
 	go func() {
 		defer close(out)
@@ -32,11 +66,15 @@ func NativeFramesAtFPS(ctx context.Context, path string, start, fps float64) <-c
 			send(Frame{Err: fmt.Errorf("FPS must be between 1 and 60")})
 			return
 		}
+		if maxW < 1 || maxH < 1 {
+			send(Frame{Err: fmt.Errorf("invalid frame box %dx%d", maxW, maxH)})
+			return
+		}
 		args := append([]string{"-v", "error", "-nostdin"}, hardwareDecode()...)
 		if start > 0 {
 			args = append(args, "-ss", fmt.Sprintf("%.3f", start))
 		}
-		args = append(args, "-i", path, "-an", "-sn", "-vf", fmt.Sprintf("fps=%g,scale=w='min(iw,1920)':h='min(ih,1080)':force_original_aspect_ratio=decrease", fps), "-f", "image2pipe", "-c:v", "png", "-compression_level", "1", "pipe:1")
+		args = append(args, "-i", path, "-an", "-sn", "-vf", nativeFilter(fps, maxW, maxH), "-f", "image2pipe", "-c:v", "png", "-compression_level", "1", "pipe:1")
 		cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
