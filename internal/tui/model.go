@@ -102,6 +102,7 @@ type Model struct {
 	helpOffset                                int
 	hidden, filtering, focus, help, showQueue bool
 	fullWindow                                bool
+	saveVolume                                func(float64)
 	filter, notice, state                     string
 	history                                   map[string]string
 	wanted                                    string
@@ -682,6 +683,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) SetGraphics(writer *render.KittyWriter) { m.graphics = writer }
+
+// SetVolume sets the volume shown and used for the spectrum, 0 to 100. The player is started at the same
+// volume by the caller.
+func (m *Model) SetVolume(v float64) { m.volume = max(0, min(100, v)) }
+
+// SetVolumeSaver sets the function called with the new volume whenever the user changes it.
+func (m *Model) SetVolumeSaver(save func(float64)) { m.saveVolume = save }
 func (m *Model) syncGraphics() {
 	if m.graphics == nil {
 		return

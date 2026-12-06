@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -40,18 +41,24 @@ type Player struct {
 	close   sync.Once
 }
 
-func New(ctx context.Context, audioOutput string) (*Player, error) {
+// mpvArgs is how peep starts mpv: no config file, no video, controlled over the IPC socket.
+// volume is mpv's startup volume, 0 to 100.
+func mpvArgs(socket, audioOutput string, volume float64) []string {
+	args := []string{"--no-config", "--idle=yes", "--keep-open=yes", "--pause=yes", "--vo=null", "--audio-display=no", "--terminal=no", "--input-default-bindings=no", "--input-ipc-server=" + socket, "--volume=" + strconv.FormatFloat(volume, 'f', -1, 64)}
+	if audioOutput != "" {
+		args = append(args, "--ao="+audioOutput)
+	}
+	return args
+}
+
+func New(ctx context.Context, audioOutput string, volume float64) (*Player, error) {
 	dir, err := os.MkdirTemp("", "peep-mpv-")
 	if err != nil {
 		return nil, err
 	}
 	child, cancel := context.WithCancel(ctx)
 	socket := filepath.Join(dir, "ipc")
-	args := []string{"--no-config", "--idle=yes", "--keep-open=yes", "--pause=yes", "--vo=null", "--audio-display=no", "--terminal=no", "--input-default-bindings=no", "--input-ipc-server=" + socket, "--volume=70"}
-	if audioOutput != "" {
-		args = append(args, "--ao="+audioOutput)
-	}
-	cmd := exec.CommandContext(child, "mpv", args...)
+	cmd := exec.CommandContext(child, "mpv", mpvArgs(socket, audioOutput, volume)...)
 	if err = cmd.Start(); err != nil {
 		cancel()
 		os.RemoveAll(dir)

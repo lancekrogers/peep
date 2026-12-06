@@ -397,6 +397,9 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 			m.volume = min(100, m.volume+5)
 		}
 		vol, muted := m.volume, m.muted
+		if key != "m" && m.saveVolume != nil {
+			m.saveVolume(vol)
+		}
 		return m.control(func(ctx context.Context, p *player.Player) error {
 			if err := p.Command(ctx, "set_property", "volume", vol); err != nil {
 				return err

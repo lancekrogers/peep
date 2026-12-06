@@ -69,7 +69,7 @@ The open folder updates on its own. Files added, removed or renamed by other pro
 | `0` | Seek to start |
 | `n`, `b` | Next/previous queue entry |
 | `z`, `x`, `c` | Halve/double speed (0.25–4x), reset to 1x |
-| `-`, `=`, `m` | Volume down/up, mute |
+| `-`, `=`, `m` | Volume down/up (remembered for next time), mute |
 | `F` | Cycle video/GIF target FPS: 1, 6, 12, 24, 30, 60 |
 | `D` | Cycle image display duration: 2, 5, 10, 30 seconds |
 | `r` | Repeat off / one / all |
@@ -97,6 +97,8 @@ During music playback, the now-playing pane shows 24 logarithmic bands across th
 Use `--seek-step=500ms`, `--seek-step=1s`, or another positive duration to choose a startup jump size. `,` changes it during the session, and transport labels update immediately. The fixed `{` / `}` and Shift+arrow jumps remain 30 seconds.
 
 Use `--fps=24` to choose the initial video/GIF sampling rate (any integer from 1 to 60; default 12). `F` changes it without restarting playback. A target above the file's own frame rate is held to that rate, since higher rates would only repeat pictures; the counter marks this as the file's rate. The FPS counter shows frames sent to the terminal over the last second versus the target in native mode, or frames rendered in cell mode. It does not measure the terminal display’s refresh rate. A lower target reduces decoding and terminal traffic; actual throughput also depends on playback speed and terminal performance. Late frames are skipped to follow the audio clock.
+
+Peep remembers the volume you set with `-` and `=` and starts at it next time. It is saved in `settings.json` in your user config folder (`~/.config/peep/` on Linux). The first run starts at 70%, so a new user is not surprised by a loud start. Use `--volume=40` (0 to 100) to start one run at a given volume without changing the saved one. Mute is not remembered. The volume is mpv's own gain, so for the cleanest signal set Peep to 100 and use your system or DAC volume.
 
 Timelines always control the file named **NOW PLAYING**, even when the preview shows something else. Images use a slideshow clock, initially five seconds. GIFs play one duration before advancing. Rewind is backward seeking; continuous reverse playback is not implemented. Unknown-duration files have no percentage seek or end jump.
 
