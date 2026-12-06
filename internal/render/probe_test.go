@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -46,5 +47,85 @@ func TestProbeCancellationAndTimeout(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("probe stalled for %s", elapsed)
+	}
+}
+
+func TestIncompleteInput(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		data string
+		want bool
+	}{
+		{"empty", "", false},
+		{"plain text", "ls -la", false},
+		{"lone escape", "\x1b", true},
+		{"complete arrow", "\x1b[A", false},
+		{"incomplete sgr mouse", "\x1b[<65;70;2", true},
+		{"complete sgr mouse", "\x1b[<65;70;26M", false},
+		{"text then incomplete csi", "ab\x1b[<6", true},
+		{"text then complete csi", "ab\x1b[<65;70;26M", false},
+		{"incomplete apc", "\x1b_Gi=42;OK", true},
+		{"complete apc", "\x1b_Gi=42;OK\x1b\\", false},
+		{"incomplete ss3", "\x1bO", true},
+		{"complete ss3", "\x1bOP", false},
+		{"bracketed paste start", "\x1b[200~", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := incompleteInput([]byte(tt.data)); got != tt.want {
+				t.Fatalf("incompleteInput(%q) = %v, want %v", tt.data, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestReadAssemblesSplitSequence reproduces the Linux scroll-wheel bug: a
+// terminal that writes an SGR mouse sequence in pieces must not let the first
+// fragment reach Bubble Tea as literal runes.
+func TestReadAssemblesSplitSequence(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { r.Close(); w.Close() })
+	p := &ProbeInput{File: r, id: 7, result: make(chan bool, 1)}
+	go func() {
+		_, _ = w.Write([]byte("\x1b[<65;70;2"))
+		time.Sleep(5 * time.Millisecond)
+		_, _ = w.Write([]byte("6M"))
+	}()
+	buf := make([]byte, 256)
+	n, err := p.Read(buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(buf[:n]), "\x1b[<65;70;26M"; got != want {
+		t.Fatalf("Read = %q, want %q", got, want)
+	}
+}
+
+func TestReadAssemblesSplitProbeReply(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { r.Close(); w.Close() })
+	p := &ProbeInput{File: r, id: 42, result: make(chan bool, 1)}
+	go func() {
+		_, _ = w.Write([]byte("\x1b_Gi=42;OK"))
+		time.Sleep(5 * time.Millisecond)
+		_, _ = w.Write([]byte("\x1b\\q"))
+	}()
+	buf := make([]byte, 256)
+	n, _ := p.Read(buf)
+	if got := string(buf[:n]); got != "q" {
+		t.Fatalf("Read = %q, want %q", got, "q")
+	}
+	select {
+	case supported := <-p.result:
+		if !supported {
+			t.Fatal("reply not reported as supported")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("probe reply not delivered")
 	}
 }
