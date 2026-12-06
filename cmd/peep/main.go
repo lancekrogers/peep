@@ -185,16 +185,18 @@ func run() error {
 	model.SetSeekStep(*seekStep)
 	model.SetVideoFPS(*fps)
 	model.SetTerminalInput(input)
-	options := []tea.ProgramOption{tea.WithInput(input), tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithContext(ctx), tea.WithoutSignalHandler()}
+	// Assemble escape sequences a terminal split across reads before Bubble Tea
+	// parses them; a fragment would otherwise surface as literal text and stray
+	// shortcuts (for example a mouse wheel over the file list).
+	filtered := render.NewProbeInput(input)
+	options := []tea.ProgramOption{tea.WithInput(filtered), tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithContext(ctx), tea.WithoutSignalHandler()}
 	var app tea.Model = model
 	probe := *renderer == "auto" && os.Getenv("TMUX") == "" && os.Getenv("STY") == ""
 	if mode == "kitty" || probe {
 		writer := render.NewKittyWriter(os.Stdout)
 		defer writer.Close()
 		if probe {
-			input := render.NewProbeInput(input)
-			options = append(options, tea.WithInput(input))
-			app = &probingModel{model: model, input: input, output: writer, ctx: ctx}
+			app = &probingModel{model: model, input: filtered, output: writer, ctx: ctx}
 		} else {
 			model.SetGraphics(writer)
 		}

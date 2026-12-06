@@ -13,12 +13,15 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// ProbeInput preserves the terminal file interface and removes only replies to
-// our graphics query. Ordinary keys continue through Bubble Tea during probing.
+// ProbeInput preserves the terminal file interface, strips replies to our
+// graphics query, and passes ordinary keys to Bubble Tea. It holds back a
+// trailing escape sequence a terminal split across reads, so a fragment is
+// never parsed as literal text or a stray shortcut.
 type ProbeInput struct {
 	*os.File
-	id     int
-	result chan bool
+	id      int
+	result  chan bool
+	pending []byte
 }
 
 func NewProbeInput(file *os.File) *ProbeInput {
@@ -45,26 +48,39 @@ func (p *ProbeInput) Detect(ctx context.Context, out io.Writer) bool {
 }
 
 func (p *ProbeInput) Read(dst []byte) (int, error) {
-	n, err := p.File.Read(dst)
-	if n == 0 {
-		return n, err
+	if len(p.pending) > 0 {
+		n := copy(dst, p.pending)
+		p.pending = p.pending[n:]
+		return n, nil
 	}
-	data := append([]byte(nil), dst[:n]...)
-	// A terminal reply may be fragmented. Wait briefly for an incomplete APC,
-	// bounded in both time and bytes. An ordinary Escape key is delayed at most
-	// 20 ms, and unrelated input is never discarded.
-	deadline := time.Now().Add(100 * time.Millisecond)
-	for incompleteAPC(data) && len(data) < len(dst) && time.Now().Before(deadline) {
+	chunk := make([]byte, 256)
+	var data []byte
+	var err error
+	// A terminal reply or an escape sequence may be fragmented. Give the
+	// terminal a bounded moment and size to finish an incomplete trailing
+	// sequence before Bubble Tea parses the bytes. Ordinary input never waits.
+	const maxAssembled = 1 << 16
+	var deadline time.Time
+	for {
+		n, readErr := p.File.Read(chunk)
+		if readErr != nil {
+			err = readErr
+		}
+		if n > 0 {
+			data = append(data, chunk[:n]...)
+		}
+		if n == 0 || len(data) >= maxAssembled || !incompleteInput(data) {
+			break
+		}
+		if deadline.IsZero() {
+			deadline = time.Now().Add(100 * time.Millisecond)
+		}
+		if time.Now().After(deadline) {
+			break
+		}
 		fds := []unix.PollFd{{Fd: int32(p.Fd()), Events: unix.POLLIN}}
 		ready, pollErr := unix.Poll(fds, 20)
 		if pollErr != nil || ready == 0 || fds[0].Revents&unix.POLLIN == 0 {
-			break
-		}
-		extra := make([]byte, len(dst)-len(data))
-		count, readErr := p.File.Read(extra)
-		data = append(data, extra[:count]...)
-		if readErr != nil {
-			err = readErr
 			break
 		}
 	}
@@ -75,15 +91,43 @@ func (p *ProbeInput) Read(dst []byte) (int, error) {
 		default:
 		}
 	}
+	if len(clean) > len(dst) {
+		p.pending = append([]byte(nil), clean[len(dst):]...)
+		clean = clean[:len(dst)]
+	}
 	return copy(dst, clean), err
 }
 
-func incompleteAPC(data []byte) bool {
-	if bytes.HasSuffix(data, []byte{0x1b}) {
+// incompleteInput reports whether data ends in the middle of a terminal escape
+// sequence. Holding a split sequence for a moment keeps Bubble Tea from parsing
+// the fragment as literal runes, which surfaces as stray text and shortcuts. A
+// lone Escape is held briefly because it may begin a sequence.
+func incompleteInput(data []byte) bool {
+	if len(data) == 0 {
+		return false
+	}
+	i := bytes.LastIndexByte(data, 0x1b)
+	if i < 0 {
+		return false
+	}
+	rest := data[i:]
+	if len(rest) == 1 {
 		return true
 	}
-	start := bytes.LastIndex(data, []byte("\x1b_"))
-	return start >= 0 && !bytes.Contains(data[start:], []byte("\x1b\\"))
+	switch rest[1] {
+	case '_': // APC opener with no terminator after it: still incomplete
+		return true
+	case '[': // CSI: parameters and intermediates, then a final byte 0x40-0x7e
+		for _, b := range rest[2:] {
+			if b >= 0x40 && b <= 0x7e {
+				return false
+			}
+		}
+		return true
+	case 'O': // SS3: ESC O and one final byte
+		return len(rest) < 3
+	}
+	return false
 }
 
 func stripProbeReply(data []byte, id int) ([]byte, bool, bool) {
