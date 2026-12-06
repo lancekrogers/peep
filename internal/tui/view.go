@@ -189,6 +189,9 @@ func (m *Model) View() string {
 		}
 		return fmt.Sprintf("peep\nResize to at least 35x12\nBackspace parent · Esc back\n%s", hint)
 	}
+	if m.fullWindowActive() {
+		return m.fullWindowView()
+	}
 	l := m.layout()
 	lines := []string{}
 	add := func(s string) { lines = append(lines, fill(s, w, bg)) }
@@ -352,7 +355,7 @@ func (m *Model) View() string {
 	} else if m.resultRoot != "" && m.dir == m.resultRoot {
 		navigation = "↑↓ select   Enter open   Backspace results   Esc back   / filter"
 	}
-	shortcuts := "f focus   B browser only   S sort   ? all controls"
+	shortcuts := "f focus   w full window   B browser only   S sort   ? all controls"
 	if m.doc != nil && m.focus {
 		navigation = "↑↓ / j/k scroll   PgUp/PgDn page   Home/End jump   Esc back   / find"
 		if m.pdf != nil {
@@ -360,7 +363,7 @@ func (m *Model) View() string {
 		}
 	}
 	if m.transportVisible() {
-		shortcuts = "f focus   B browser only   S sort   Q queue   t timeline   , seek step   { / } 30s   ? all controls"
+		shortcuts = "f focus   w full window   B browser only   S sort   Q queue   t timeline   , seek step   { / } 30s   ? all controls"
 	}
 	if m.help {
 		navigation = "↑↓ / j k scroll   PgUp/PgDn page   Home/End jump"

@@ -101,6 +101,7 @@ type Model struct {
 	cursor, width, height                     int
 	helpOffset                                int
 	hidden, filtering, focus, help, showQueue bool
+	fullWindow                                bool
 	filter, notice, state                     string
 	history                                   map[string]string
 	wanted                                    string
@@ -250,6 +251,10 @@ func (m *Model) previewSelection() tea.Cmd {
 	return func() tea.Msg { info, err := media.Probe(ctx, path); return previewMsg{id, info, err} }
 }
 func (m *Model) dimensions() (int, int) {
+	if m.fullWindowActive() {
+		_, _, columns, rows := m.pictureArea()
+		return max(4, min(columns, 120)), max(2, min(rows*2, 100))
+	}
 	l := m.layout()
 	w := l.preview
 	if w == 0 {
@@ -682,21 +687,24 @@ func (m *Model) syncGraphics() {
 		return
 	}
 	l := m.layout()
-	x := 2
-	if l.files > 0 {
-		x += l.files + 1
-	}
-	visible := !m.help && m.filePrompt == nil && !m.editing && l.preview > 0 && m.width >= 35 && m.height >= 12
+	x, y, columns, rows := m.pictureArea()
+	visible := !m.help && m.filePrompt == nil && !m.editing && (l.preview > 0 || m.fullWindowActive()) && m.width >= 35 && m.height >= 12
 	if m.doc != nil {
 		if visible {
-			m.graphics.SetImages(m.documentGraphics(x, 3))
+			m.graphics.SetImages(m.documentGraphics(x, y))
 		} else {
 			m.graphics.SetImages(nil)
 		}
 		return
 	}
-	cols, rows := previewCells(l)
-	m.graphics.Set(m.nativePNG, m.nativeRevision, render.Placement{X: x, Y: 3, Columns: cols, Rows: rows}, visible)
+	rect := render.Placement{X: x, Y: y, Columns: columns, Rows: rows}
+	if m.fullWindowActive() {
+		// The terminal stretches a picture to the cells it is given, so fit it to its own shape.
+		cellW, cellH := m.pdfCellSize()
+		imgW, imgH := render.PNGSize(m.nativePNG)
+		rect = render.FitPlacement(rect, imgW, imgH, cellW, cellH)
+	}
+	m.graphics.Set(m.nativePNG, m.nativeRevision, rect, visible)
 }
 
 func (m *Model) refilter() tea.Cmd {

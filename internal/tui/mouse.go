@@ -18,6 +18,13 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if m.fullWindowActive() {
+		// Nothing is selectable here, so the wheel does nothing and only a left click acts.
+		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+			return m.fullWindowClick(msg.X, msg.Y)
+		}
+		return nil
+	}
 	if msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelDown {
 		step := 1
 		if msg.Button == tea.MouseButtonWheelUp {
@@ -78,6 +85,9 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 			at += width + 2
 		}
 		return nil
+	}
+	if cmd, handled := m.pictureClick(x, y); handled {
+		return cmd
 	}
 	l := m.layout()
 	row := y - 3

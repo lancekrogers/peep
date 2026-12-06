@@ -127,6 +127,7 @@ poppler, which Homebrew and AUR install with peep; with npm, run `peep setup`.
 | `/` | Filter filenames; find text inside a focused document |
 | `S` | Sort by name, modified, created, size, or type |
 | `f` · `v` | Focus preview · show now playing |
+| `w` | Full window for a video or image · `w` or `Esc` to leave |
 | `Space` · `[` / `]` | Play/pause · seek |
 | `,` | Change the seek step |
 | `?` · `q` | All controls · quit |

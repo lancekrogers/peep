@@ -76,6 +76,7 @@ The open folder updates on its own. Files added, removed or renamed by other pro
 | `a`, `Q` | Append selected file / toggle queue |
 | `d` in queue | Remove an inactive queue entry; never its file |
 | `f`, `v` | Focus preview / show now playing |
+| `w` | Full window for a video or image: the picture fills the terminal. `w` or `Esc` returns to focus mode |
 | `B` | Toggle full-width browser |
 | `?`, `q`, `Ctrl+C` | Help / quit / quit |
 
@@ -129,6 +130,14 @@ to the receiving app. Whether a particular chat accepts a paste/drop is up to it
 `peep setup` is reserved for media setup; use `peep ./setup` to open a file or
 directory literally named `setup`.
 
+
+## Full window
+
+Press `w` on a video, GIF or image to give the picture the whole terminal window. The bottom two rows are a control bar: a progress bar you can click to seek, and buttons for seek back, play/pause, seek forward and **Exit full window**. Click the picture itself to play or pause. The picture keeps its shape and is centred.
+
+While it is on, Space, `p`, `[`/`]`, `{`/`}`, `,`, `F`, `n`/`b`, `m`, `-`/`=` and `?` work as usual, and the arrow keys seek (Shift for 30 seconds). Keys that move through files are ignored. `w` or `Esc` returns to focus mode; `f`, `/`, `Q`, `t` and `B` leave full window first, then do their usual job. Clicking the picture also plays or pauses in focus mode.
+
+Video in full window uses the same bandwidth cap as the preview, so on a large display it is scaled up and looks softer than the source.
 ## Document previews
 
 Text and Markdown files have scrollable previews. Enter or `f` focuses a document; Escape returns to the browser. File filtering and playback controls remain available while reading. Reads are bounded to 2 MiB and layout to 12,000 rows, with explicit truncation markers. Non-UTF-8, binary, and special files are not decoded as text. Documents never enter media queues. Remote document resources are not fetched.

@@ -83,14 +83,11 @@ func (m *Model) videoFPSLabel() string {
 	return fmt.Sprintf(" · %d/%d FPS rendered/target%s · F rate", len(recentFrames(m.frameTimes, time.Now())), fps, capped)
 }
 
-// previewCells is the picture area in terminal cells.
-func previewCells(l layout) (columns, rows int) { return l.preview - 2, l.body }
-
 // videoBox is the pixel box video frames are fitted in. A graphics terminal takes each
 // frame as base64 text, so frames are no bigger than the pane or the bandwidth cap. When
 // the terminal does not report its cell size, only the cap applies.
 func (m *Model) videoBox() (int, int) {
-	columns, rows := previewCells(m.layout())
+	_, _, columns, rows := m.pictureArea()
 	cellW, cellH := m.pdfCellSize()
 	if columns < 1 || rows < 1 || cellW < 1 || cellH < 1 {
 		return media.VideoBox(0, 0)
