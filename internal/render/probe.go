@@ -49,9 +49,9 @@ func (p *ProbeInput) Detect(ctx context.Context, out io.Writer) bool {
 
 func (p *ProbeInput) Read(dst []byte) (int, error) {
 	if len(p.pending) > 0 {
-		n := copy(dst, p.pending)
-		p.pending = p.pending[n:]
-		return n, nil
+		head, tail := splitInput(p.pending, len(dst))
+		p.pending = tail
+		return copy(dst, head), nil
 	}
 	chunk := make([]byte, 256)
 	var data []byte
@@ -91,11 +91,30 @@ func (p *ProbeInput) Read(dst []byte) (int, error) {
 		default:
 		}
 	}
-	if len(clean) > len(dst) {
-		p.pending = append([]byte(nil), clean[len(dst):]...)
-		clean = clean[:len(dst)]
+	head, tail := splitInput(clean, len(dst))
+	p.pending = append([]byte(nil), tail...)
+	return copy(dst, head), err
+}
+
+// splitInput returns the longest prefix of data no longer than limit that does
+// not end inside an escape sequence. A sequence that would straddle the limit
+// is left whole for the next call: Bubble Tea parses a fragment as literal
+// runes, which is exactly the Linux mouse-wheel leak this wrapper prevents.
+func splitInput(data []byte, limit int) (head, tail []byte) {
+	if len(data) <= limit {
+		return data, nil
 	}
-	return copy(dst, clean), err
+	head = data[:limit]
+	if !incompleteInput(head) {
+		return head, data[limit:]
+	}
+	i := bytes.LastIndexByte(head, 0x1b)
+	if i <= 0 {
+		// The sequence does not fit in one read at all; split it rather than
+		// stall, since there is no smaller boundary to cut at.
+		return head, data[limit:]
+	}
+	return head[:i], data[i:]
 }
 
 // incompleteInput reports whether data ends in the middle of a terminal escape

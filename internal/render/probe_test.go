@@ -50,6 +50,28 @@ func TestProbeCancellationAndTimeout(t *testing.T) {
 	}
 }
 
+func TestSplitInputKeepsSequencesWhole(t *testing.T) {
+	event := []byte("\x1b[<65;70;26M") // 12 bytes
+	data := bytes.Repeat(event, 22)    // 264 bytes
+	head, tail := splitInput(data, 256)
+	if len(head)%len(event) != 0 || len(head) > 256 {
+		t.Fatalf("head %d is not a whole number of events within 256", len(head))
+	}
+	if len(head)+len(tail) != len(data) {
+		t.Fatalf("split lost bytes: %d+%d != %d", len(head), len(tail), len(data))
+	}
+	if incompleteInput(head) {
+		t.Fatal("head ends inside an escape sequence")
+	}
+	if string(head) != string(data[:len(head)]) || string(tail) != string(data[len(head):]) {
+		t.Fatal("split reordered bytes")
+	}
+	// Everything fits: no split at all.
+	if head, tail := splitInput(data[:10], 256); len(tail) != 0 || len(head) != 10 {
+		t.Fatalf("small input split: head=%d tail=%d", len(head), len(tail))
+	}
+}
+
 func TestIncompleteInput(t *testing.T) {
 	for _, tt := range []struct {
 		name string
