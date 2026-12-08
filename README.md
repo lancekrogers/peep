@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/7cfbda66-c8d0-4ab9-9766-4a7b1b02f94b
 
 - **Browse** with Vim navigation, numbered jumps, sorting, fuzzy search, and globs.
 - **Watch** images, animated GIFs, and videos with native terminal graphics.
-- **Listen** to music and audiobooks with seeking, playback speed, and a live spectrum.
+- **Listen** to music and audiobooks with seeking, playback speed, and a live spectrum under the track's cover art.
 - **Read** syntax-highlighted source, Markdown with local images, Mermaid diagrams, and PDFs page by page.
 - **Manage** files with rename, move, confirmed deletion, and your preferred editor.
 

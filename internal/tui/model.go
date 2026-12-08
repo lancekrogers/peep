@@ -271,7 +271,9 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 	m.previewID++
 	m.frames = nil
 	m.pending = nil
-	if !info.HasVisual || (active && info.Kind == media.Audio) {
+	// A playing track keeps its own cover while it is decoded again, but never another file's picture.
+	otherPicture := active && info.Kind == media.Audio && !(m.displayingActive && m.preview.Path == info.Path)
+	if !info.HasVisual || otherPicture {
 		m.rows = nil
 		m.nativePNG = nil
 		m.previewLoading = false
@@ -281,9 +283,6 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 	m.frameTimes = nil
 	m.preview = info
 	m.previewError = ""
-	if active && info.Kind == media.Audio {
-		return nil
-	}
 	if !info.HasVisual {
 		return nil
 	}
@@ -298,6 +297,11 @@ func (m *Model) startFrames(info media.Info, start float64, active bool) tea.Cmd
 		m.frames = media.NativeFramesInBox(ctx, info.Path, start, float64(m.decodeFPS(info)), w, h)
 	} else {
 		w, h := m.dimensions()
+		if _, _, columns, rows := m.pictureArea(); m.playingCover() {
+			if cover, _ := m.coverLayout(columns, rows); cover.Rows > 0 {
+				w, h = cover.Columns, cover.Rows*2
+			}
+		}
 		m.frames = media.FramesAtFPS(ctx, info.Path, w, h, start, !active || info.Kind == media.Image || info.Kind == media.Audio, float64(m.decodeFPS(info)))
 	}
 	return m.nextFrame()
@@ -591,7 +595,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if v.seek != nil {
 			m.position = *v.seek
 			cmd := m.startSpectrum()
-			if m.displayingActive {
+			// A track's cover does not change with the position.
+			if m.displayingActive && m.active.Kind != media.Audio {
 				return m, tea.Batch(m.showActive(), cmd)
 			}
 			return m, cmd
@@ -711,6 +716,10 @@ func (m *Model) syncGraphics() {
 		cellW, cellH := m.pdfCellSize()
 		imgW, imgH := render.PNGSize(m.nativePNG)
 		rect = render.FitPlacement(rect, imgW, imgH, cellW, cellH)
+	}
+	if m.displayingActive && m.active.Kind == media.Audio {
+		cover, _ := m.coverLayout(columns, rows)
+		rect = render.Placement{X: x + cover.X, Y: y + cover.Y, Columns: cover.Columns, Rows: cover.Rows}
 	}
 	m.graphics.Set(m.nativePNG, m.nativeRevision, rect, visible)
 }

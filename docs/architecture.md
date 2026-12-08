@@ -32,6 +32,8 @@ Directory data is loaded on navigation and hidden-file toggles, then re-read eve
 
 A separate cancellable FFmpeg process provides mono 48 kHz PCM for the active music file. A radix-2 FFT over Hann-windowed 8192-sample blocks measures energy in 24 logarithmic bands spanning 20 Hz–20 kHz. Windows overlap with a 2048-sample hop (about 23 updates per second), retaining sub-bass resolution and continuous treble coverage. Levels are mapped from decibels to bar heights; the UI applies decay between observed samples. This is actual file audio, not a simulated animation or microphone capture.
 
+Embedded cover art stays above the spectrum during playback, fitted to its own shape. The spectrum takes 11 to 18 rows; a pane with fewer than 6 rows left over shows the spectrum alone.
+
 Each block is timestamped against the same media timeline as mpv. The UI consumes it at the corresponding playback position. A two-block channel bounds decode prefetch; seeks cancel and restart the stream at the target. Pause freezes displayed levels; stop/file replacement/exit cancel analysis. Volume and mute scale the display. Analysis failure leaves playback functional and shows a visualizer-specific message. The player does not change audio frequency response.
 
 ## Native video and GIF frames
