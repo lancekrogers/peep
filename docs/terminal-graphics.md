@@ -11,7 +11,7 @@ Auto mode tests support at startup. If the client does not answer or rejects the
 
 ## Current limits
 
-- Implemented: directory navigation, hidden-file toggle, filename filtering, still and animated previews, in-terminal video, music playback, tags, and an audio-reactive spectrum, embedded cover art in static previews when FFmpeg exposes it, mixed queues, transport, speed, volume, repeat, and responsive focus/queue views.
+- Implemented: directory navigation, hidden-file toggle, filename filtering, still and animated previews, in-terminal video, music playback, tags, and an audio-reactive spectrum, embedded cover art when FFmpeg exposes it (in previews, and above the spectrum during playback), mixed queues, transport, speed, volume, repeat, and responsive focus/queue views.
 - The cell fallback uses a 120-column by 100-pixel decode cap. Native still previews preserve up to 2048 pixels per dimension and are placed by the terminal. Auto mode sends a bounded capability query during startup. Confirmed Kitty-compatible terminals use native graphics; a rejection or no reply within 350 ms keeps cells. Multiplexers skip probing and default to cells. `--renderer=kitty` and `--renderer=cells` bypass detection. No iTerm2 inline-image adapter is implemented. 12 fps is a playback target, not a universal performance guarantee.
 - The queue stops with an error on a bad item; use next or select another file. Automatic skip-on-error is deferred. Stopping during load cancels it; Play retries the retained entry.
 - Preferences, queue state, and position are session-local. No automatic resume or persistent configuration yet.

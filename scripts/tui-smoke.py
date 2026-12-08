@@ -68,6 +68,15 @@ try:
     assert b'\xe2\x96\x80' not in s.log, 'native video used cell pixels'
     s.send(b' ');s.expect(b'[Paused]');s.send(b']');s.expect(b'00:06 / 00:08')
     s.send(b's');s.expect(b'[Stopped] 00:00');s.finish()
+    cover=str(ARTIFACTS/'cover.mp3')
+    subprocess.run(['ffmpeg','-v','error','-y','-i','tmp/fixtures/04-audio.wav','-i','tmp/fixtures/07-detail.jpg','-map','0','-map','1','-c:v','copy','-disposition:v','attached_pic',cover],check=True)
+    s=Session('native-cover','--renderer=kitty','--play',cover,cell_pixels=(10,20));sessions.append(s)
+    s.resize(110,40);s.expect(b'AUDIO SPECTRUM',timeout=12);s.read(1)
+    columns,rows=map(int,re.findall(rb'a=p,i=\d+,p=1,c=(\d+),r=(\d+)',s.log)[-1])
+    assert rows<29 and abs(columns*10/(rows*20)-1.5)<.1, f'cover {columns}x{rows} must leave room for the spectrum and keep its shape'
+    mark=len(s.log);s.resize(110,24);s.read(1)
+    assert b'a=d,d=I' in s.log[mark:], 'cover not removed from a short pane'
+    s.finish()
     probe_env = dict(TERM_PROGRAM='unknown', KITTY_WINDOW_ID='', TMUX='', STY='')
     s=Session('detect-native','--renderer=auto','tmp/fixtures/07-detail.jpg',env_override=probe_env);sessions.append(s)
     data=s.expect(b'a=q',timeout=8)

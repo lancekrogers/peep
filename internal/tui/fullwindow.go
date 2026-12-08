@@ -104,7 +104,7 @@ func (m *Model) fullWindowView() string {
 	body := max(1, h-fullWindowBarRows)
 	lines := make([]string, 0, h)
 	var rows []string
-	if m.graphics == nil {
+	if m.graphics == nil || (m.displayingActive && m.active.Kind == media.Audio) {
 		rows = m.previewRows(w, body)
 	}
 	for i := 0; i < body; i++ {

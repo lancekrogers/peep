@@ -103,7 +103,7 @@ func (m *Model) previewRows(w, h int) []string {
 		return m.documentRows(w, h)
 	}
 	if m.displayingActive && m.active.Kind == media.Audio {
-		return m.spectrumRows(w, h)
+		return m.audioRows(w, h)
 	}
 	if len(m.nativePNG) > 0 {
 		return out
