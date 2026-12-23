@@ -17,6 +17,7 @@ import (
 
 	"github.com/lancekrogers/peep/internal/document"
 	"github.com/lancekrogers/peep/internal/media"
+	"github.com/lancekrogers/peep/internal/svg"
 )
 
 //go:embed drag_macos.js
@@ -150,6 +151,13 @@ func CopyImage(ctx context.Context, path string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	if svg.Is(path) {
+		picture, err := svg.Render(ctx, path)
+		if err != nil {
+			return fmt.Errorf("copy image: %w", err)
+		}
+		return command(ctx, args, bytes.NewReader(picture), nil)
+	}
 	var png limitedBuffer
 	png.limit = 64 << 20
 	if err := command(ctx, []string{"ffmpeg", "-v", "error", "-nostdin", "-threads", "1", "-i", path,

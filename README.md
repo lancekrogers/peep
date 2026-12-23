@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/7cfbda66-c8d0-4ab9-9766-4a7b1b02f94b
 *74-second demo watch with sound on.*
 
 - **Browse** with Vim navigation, numbered jumps, sorting, fuzzy search, and globs.
-- **Watch** images, animated GIFs, and videos with native terminal graphics.
+- **Watch** images, SVGs, animated GIFs, and videos with native terminal graphics.
 - **Listen** to music and audiobooks with seeking, playback speed, and a live spectrum under the track's cover art.
 - **Read** syntax-highlighted source, Markdown with local images, Mermaid diagrams, and PDFs page by page.
 - **Manage** files with rename, move, confirmed deletion, and your preferred editor.
@@ -48,8 +48,8 @@ yay -S peep-tui-bin
 # or: paru -S peep-tui-bin
 ```
 
-Homebrew and AUR install FFmpeg and mpv for media playback and poppler for PDF
-preview. With npm, `peep setup` offers to install missing tools through your
+Homebrew and AUR install FFmpeg and mpv for media playback, poppler for PDF
+preview, and librsvg for full SVG support. With npm, `peep setup` offers to install missing tools through your
 package manager. Mermaid is built in.
 
 ```sh
@@ -128,6 +128,7 @@ poppler, which Homebrew and AUR install with peep; with npm, run `peep setup`.
 | `S` | Sort by name, modified, created, size, or type |
 | `f` · `v` | Focus preview · show now playing |
 | `w` | Full window for a video or image · `w` or `Esc` to leave |
+| `R` | Switch an SVG, Markdown, Mermaid, or PDF between its picture or rendered view and its text |
 | Drag · `Y` | Copy selected document text · copy the whole document or image |
 | `Space` · `[` / `]` | Play/pause · seek |
 | `,` | Change the seek step |

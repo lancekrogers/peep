@@ -16,6 +16,8 @@ Integration fixtures and terminal transcripts are generated under ignored `tmp/`
 
 The optional `just demo-assets` authoring recipe regenerates original demo art, the field-log PDF, music, and motion; see [credits and sources](../examples/night-shift/CREDITS.md).
 
+`just test-svg` checks SVG pictures and the code view in a PTY, also as part of `just test-tui`; the maintainer-only `just demo-svg` records `docs/assets/svg-preview.gif`.
+
 `just test-pdf` drives PDF preview in a PTY with real poppler; it is also part of `just test-tui`. The maintainer-only `just demo-pdf` records `docs/assets/pdf-preview.gif` from `demos/pdf.tape` and needs [VHS](https://github.com/charmbracelet/vhs) and poppler. VHS does not draw Kitty graphics, so the tape records `--renderer=cells` against a disposable copy of the demo collection under `tmp/`.
 
 Use feature branches and ready-for-review pull requests. Do not commit generated test fixtures, binaries, or terminal transcripts. Curated demo media in `examples/night-shift` is intentionally versioned.

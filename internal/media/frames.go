@@ -4,10 +4,15 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"image"
+	"image/png"
 	"io"
 	"os/exec"
 	"runtime"
 	"time"
+
+	"github.com/lancekrogers/peep/internal/svg"
+	"golang.org/x/image/draw"
 )
 
 const FPS = 12.0
@@ -62,6 +67,14 @@ func FramesAtFPS(ctx context.Context, path string, width, height int, start floa
 		}
 		if width < 1 || height < 2 || width > 240 || height > 160 {
 			send(Frame{Err: fmt.Errorf("invalid frame size %dx%d", width, height)})
+			return
+		}
+		if svg.Is(path) {
+			frame, err := svgFrame(decodeCtx, path, width, height)
+			if err != nil {
+				frame.Err = err
+			}
+			send(frame)
 			return
 		}
 		filter := fmt.Sprintf("format=rgb24,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1", width, height, width, height)
@@ -120,4 +133,29 @@ func FramesAtFPS(ctx context.Context, path string, width, height int, start floa
 		}
 	}()
 	return out
+}
+
+// svgFrame fits an SVG in width × height pixels, centred on black like FFmpeg's pad filter.
+func svgFrame(ctx context.Context, path string, width, height int) (Frame, error) {
+	data, err := svg.Preview(ctx, path)
+	if err != nil {
+		return Frame{}, err
+	}
+	picture, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return Frame{}, fmt.Errorf("decode SVG picture: %w", err)
+	}
+	b := picture.Bounds()
+	w, h := width, max(1, width*b.Dy()/b.Dx())
+	if h > height {
+		w, h = max(1, height*b.Dx()/b.Dy()), height
+	}
+	out := image.NewRGBA(image.Rect(0, 0, width, height))
+	x, y := (width-w)/2, (height-h)/2
+	draw.CatmullRom.Scale(out, image.Rect(x, y, x+w, y+h), picture, b, draw.Src, nil)
+	f := Frame{Width: width, Height: height, RGB: make([]byte, width*height*3)}
+	for i := 0; i < width*height; i++ {
+		copy(f.RGB[i*3:i*3+3], out.Pix[i*4:])
+	}
+	return f, nil
 }

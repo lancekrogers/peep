@@ -30,3 +30,14 @@ demo-pdf: build
     # The recorded shell sources this while hidden, so the header reads ~/night-shift.
     printf 'export HOME=%q PATH=%q PS1=%q\n' "$home" "$PWD/bin:$PATH" '$ ' > tmp/pdf-demo.env
     PATH="$PWD/bin:$PATH" vhs demos/pdf.tape
+
+# Record docs/assets/svg-preview.gif (maintainer tool: needs vhs).
+demo-svg: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p tmp
+    home=$(mktemp -d "$PWD/tmp/_svg-demo-XXXXXX")
+    cp -R examples/night-shift "$home/night-shift"
+    # The recorded shell sources this while hidden, so the header reads ~/night-shift.
+    printf 'export HOME=%q PATH=%q PS1=%q\n' "$home" "$PWD/bin:$PATH" '$ ' > tmp/svg-demo.env
+    PATH="$PWD/bin:$PATH" vhs demos/svg.tape
