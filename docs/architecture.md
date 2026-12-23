@@ -14,7 +14,7 @@ This deliberately trades duplicate video decoding for a simple, isolated bootstr
 
 Resource limits: 10-second metadata probe, 10-second file-load deadline, 3-second IPC commands, two queued frames, 120 x 100 maximum cell decode size; native PNG limits are described below. Selection, resize, seek, and exit cancel obsolete decoder processes. Preview IDs reject late results. Filename extensions select candidate media types; FFprobe validates actual streams before playback.
 
-Media and PDF dependencies remain external installations. Mermaid and its fonts are compiled into peep. The Go executable cross-compiles with CGO disabled; mpv/FFmpeg and a suitable terminal are required for media on the destination, and poppler for PDF preview. Windows IPC is not implemented.
+Media and PDF dependencies remain external installations. Mermaid and its fonts are compiled into peep. The Go executable cross-compiles with CGO disabled; mpv/FFmpeg and a suitable terminal are required for media on the destination, and poppler for PDF preview. `internal/svg` runs `rsvg-convert` when it is on PATH, feeding the file through standard input so it has no location to load linked files from; otherwise it runs the Mermaid library's rasterizer in a child copy of peep. SVGs do not go through FFmpeg or FFprobe. Windows IPC is not implemented.
 
 Future graphics backends must preserve a single terminal writer, cancellation, bounded buffering, and the preview-versus-playback distinction. The broader campaign design remains the product direction; README.md documents what this bootstrap actually implements.
 

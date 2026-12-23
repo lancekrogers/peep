@@ -44,6 +44,7 @@ test-tui: build fixtures
     python3 scripts/folder-watch-smoke.py
     python3 scripts/preview-switch-smoke.py
     python3 scripts/pdf-smoke.py
+    python3 scripts/svg-smoke.py
 
 # Browser filters, sorting, symlinks, focused text search, and live folder refresh.
 test-explorer: build fixtures
@@ -62,6 +63,10 @@ test-documents: build fixtures
 # Real poppler PDF preview in a PTY: native PNGs, cells, change reload, no files written.
 test-pdf: build
     python3 scripts/pdf-smoke.py
+
+# SVG pictures, code view and broken-file fallback in a PTY.
+test-svg: build
+    python3 scripts/svg-smoke.py
 
 # Compiled-in renderer plus native-protocol TUI checks (no mmdg installation).
 test-mermaid: build

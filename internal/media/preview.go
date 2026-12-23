@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 	"time"
+
+	"github.com/lancekrogers/peep/internal/svg"
 )
 
 // PreviewPNG decodes a static poster without the terminal-cell resolution cap.
@@ -13,6 +15,9 @@ import (
 func PreviewPNG(ctx context.Context, path string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	if svg.Is(path) {
+		return svg.Preview(ctx, path)
+	}
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-nostdin", "-threads", "1", "-i", path, "-an", "-sn", "-vf", "scale=w='min(iw,2048)':h='min(ih,2048)':force_original_aspect_ratio=decrease", "-frames:v", "1", "-threads", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1")
 	output := &previewBuffer{}
 	var stderr bytes.Buffer

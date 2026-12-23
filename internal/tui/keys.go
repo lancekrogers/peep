@@ -137,6 +137,9 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 				m.pdf.toggled = !m.pdf.toggled
 				return m.showPDFPage(pdfTop)
 			}
+			if m.doc.Kind == "SVG" {
+				return m.showSVGPicture()
+			}
 			if m.doc.Kind == "MD" || m.doc.Kind == "MMD" {
 				m.docSource = !m.docSource
 				return m.reflowDocument()
@@ -225,6 +228,10 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		m.fullWindow = false
 		m.focus = !m.focus
 		return m.resizeFrame()
+	case "R":
+		if m.svgPicture() && !m.showQueue {
+			return m.showSVGCode("")
+		}
 	case "w":
 		return m.toggleFullWindow()
 	case "Q":
@@ -283,7 +290,7 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		}
 	case "enter":
 		if !m.showQueue {
-			if e := m.selected(); e != nil && !e.Dir && e.Kind == "" {
+			if e := m.selected(); e != nil && !e.Dir && (e.Kind == "" || m.doc != nil && m.doc.Path == e.Path) {
 				m.focus = true
 				m.fullWindow = false
 				m.browserOnly = false

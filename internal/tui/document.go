@@ -117,6 +117,9 @@ func (m *Model) documentTitle() string {
 		return m.pdfTitle()
 	}
 	mode := "Text"
+	if m.doc.Kind == "SVG" {
+		mode = "SVG code"
+	}
 	if m.doc.Kind == "MMD" {
 		mode = "Mermaid"
 	}

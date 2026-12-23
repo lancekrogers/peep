@@ -149,6 +149,14 @@ Press `w` on a video, GIF or image to give the picture the whole terminal window
 While it is on, Space, `p`, `[`/`]`, `{`/`}`, `,`, `F`, `n`/`b`, `m`, `-`/`=` and `?` work as usual, and the arrow keys seek (Shift for 30 seconds). Keys that move through files are ignored. `w` or `Esc` returns to focus mode; `f`, `/`, `Q`, `t` and `B` leave full window first, then do their usual job. Clicking the picture also plays or pauses in focus mode.
 
 Video in full window uses the same bandwidth cap as the preview, so on a large display it is scaled up and looks softer than the source.
+## SVG previews
+
+An SVG shows as a picture, like any other image: in the preview, in full window (`w`), in slideshows and inside Markdown. `R` switches between the picture and its code, which is highlighted, searchable with `/`, and can be selected and copied. `Y` copies the picture as a PNG with its transparency, or the code while the code is showing.
+
+`rsvg-convert` from [librsvg](https://gitlab.gnome.org/GNOME/librsvg) draws the picture when it is installed; `peep setup` offers it. Without it peep uses its built-in converter, which needs no other tools but does not fully draw filters, masks, patterns, embedded images, text on a path or embedded HTML. A preview is labelled *simplified* when the file contains one of these. Images inside Markdown are not labelled.
+
+Transparent areas show a gray checkerboard, so black and white artwork both stay visible. A file that is not a valid SVG opens as code with the reason in the status line. Pictures are drawn with a longer side of 1600 pixels; files are limited to 8 MiB and drawing to eight seconds. Animations and scripts do not run, and linked files and remote resources are not loaded.
+
 ## Document previews
 
 Text and Markdown files have scrollable previews. Enter or `f` focuses a document; Escape returns to the browser. File filtering and playback controls remain available while reading. Reads are bounded to 2 MiB and layout to 12,000 rows, with explicit truncation markers. Non-UTF-8, binary, and special files are not decoded as text. Documents never enter media queues. Remote document resources are not fetched.

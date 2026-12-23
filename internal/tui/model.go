@@ -477,6 +477,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if v.err != nil {
+			if m.svgPicture() && !m.displayingActive {
+				return m, m.showSVGCode(v.err.Error())
+			}
 			m.notice = v.err.Error()
 			m.previewError = v.err.Error()
 			m.clearPicture()
@@ -512,6 +515,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if v.err != nil {
+			if m.svgPicture() && !m.displayingActive {
+				return m, m.showSVGCode(v.err.Error())
+			}
 			m.previewError = v.err.Error()
 			m.notice = v.err.Error()
 			m.clearPicture()
@@ -534,6 +540,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if v.frame.Err != nil {
+			if m.svgPicture() && !m.displayingActive {
+				return m, m.showSVGCode(v.frame.Err.Error())
+			}
 			m.notice = v.frame.Err.Error()
 			m.previewError = v.frame.Err.Error()
 			m.clearPicture()

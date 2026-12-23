@@ -21,8 +21,8 @@ func SetupMedia(ctx context.Context, in io.Reader, out, stderr io.Writer, yes bo
 	return ensureMedia(ctx, in, out, stderr, !yes, runtime.GOOS, os.Geteuid() == 0, exec.LookPath)
 }
 
-// Tools are the external programs behind media playback and PDF preview.
-var Tools = []string{"ffmpeg", "ffprobe", "mpv", "pdfinfo", "pdftoppm", "pdftotext"}
+// Tools are the external programs behind media playback, PDF preview and full SVG support.
+var Tools = []string{"ffmpeg", "ffprobe", "mpv", "pdfinfo", "pdftoppm", "pdftotext", "rsvg-convert"}
 
 func ensureMedia(ctx context.Context, in io.Reader, out, stderr io.Writer, confirm bool, platform string, root bool, lookup func(string) (string, error)) error {
 	var missing []string
@@ -76,17 +76,17 @@ func ensureMedia(ctx context.Context, in io.Reader, out, stderr io.Writer, confi
 func dependencyPlan(platform string, root bool, lookup func(string) (string, error)) ([][]string, error) {
 	if platform == "darwin" {
 		if path, err := lookup("brew"); err == nil {
-			return [][]string{{path, "install", "ffmpeg", "mpv", "poppler"}}, nil
+			return [][]string{{path, "install", "ffmpeg", "mpv", "poppler", "librsvg"}}, nil
 		}
-		return nil, fmt.Errorf("install Homebrew, then run peep setup; or install ffmpeg, mpv and poppler manually")
+		return nil, fmt.Errorf("install Homebrew, then run peep setup; or install ffmpeg, mpv, poppler and librsvg manually")
 	}
 	if platform != "linux" {
-		return nil, fmt.Errorf("automatic setup is unavailable on %s; install ffmpeg, mpv and poppler manually", platform)
+		return nil, fmt.Errorf("automatic setup is unavailable on %s; install ffmpeg, mpv, poppler and librsvg manually", platform)
 	}
 	for _, candidate := range []struct {
 		name string
 		args []string
-	}{{"apt-get", []string{"install", "-y", "ffmpeg", "mpv", "poppler-utils"}}, {"dnf", []string{"install", "-y", "ffmpeg", "mpv", "poppler-utils"}}, {"pacman", []string{"-S", "--needed", "--noconfirm", "ffmpeg", "mpv", "poppler"}}} {
+	}{{"apt-get", []string{"install", "-y", "ffmpeg", "mpv", "poppler-utils", "librsvg2-bin"}}, {"dnf", []string{"install", "-y", "ffmpeg", "mpv", "poppler-utils", "librsvg2-tools"}}, {"pacman", []string{"-S", "--needed", "--noconfirm", "ffmpeg", "mpv", "poppler", "librsvg"}}} {
 		path, err := lookup(candidate.name)
 		if err != nil {
 			continue
@@ -95,11 +95,11 @@ func dependencyPlan(platform string, root bool, lookup func(string) (string, err
 		if !root {
 			sudo, err := lookup("sudo")
 			if err != nil {
-				return nil, fmt.Errorf("sudo is required to install dependencies; install ffmpeg, mpv and poppler manually")
+				return nil, fmt.Errorf("sudo is required to install dependencies; install ffmpeg, mpv, poppler and librsvg manually")
 			}
 			command = append([]string{sudo}, command...)
 		}
 		return [][]string{command}, nil
 	}
-	return nil, fmt.Errorf("no supported package manager found; install ffmpeg, mpv and poppler manually")
+	return nil, fmt.Errorf("no supported package manager found; install ffmpeg, mpv, poppler and librsvg manually")
 }

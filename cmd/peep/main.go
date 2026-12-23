@@ -19,6 +19,7 @@ import (
 	"github.com/lancekrogers/peep/internal/player"
 	"github.com/lancekrogers/peep/internal/render"
 	"github.com/lancekrogers/peep/internal/settings"
+	"github.com/lancekrogers/peep/internal/svg"
 	"github.com/lancekrogers/peep/internal/tui"
 )
 
@@ -31,6 +32,9 @@ func run() error {
 	}
 	if len(os.Args) == 2 && os.Args[1] == diagram.WorkerArgument {
 		return diagram.Worker(context.Background(), os.Stdin, os.Stdout)
+	}
+	if len(os.Args) == 2 && os.Args[1] == svg.WorkerArgument {
+		return svg.Worker(os.Stdin, os.Stdout)
 	}
 	flags := flag.NewFlagSet("peep", flag.ContinueOnError)
 	seekStep := flags.Duration("seek-step", 5*time.Second, "rewind/forward step (e.g. 500ms, 1s, 10s)")
@@ -126,7 +130,7 @@ func run() error {
 		}
 		fmt.Printf("Mermaid: built in (mmdg %s; embedded fonts)\n", diagram.Version)
 		if missing {
-			return fmt.Errorf("run peep setup to install missing media and PDF tools")
+			return fmt.Errorf("run peep setup to install missing media, PDF and SVG tools")
 		}
 		return nil
 	}

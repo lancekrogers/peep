@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lancekrogers/peep/internal/svg"
 )
 
 type Kind string
@@ -23,7 +25,7 @@ const (
 
 func Classify(path string) Kind {
 	switch strings.ToLower(filepath.Ext(path)) {
-	case ".jpg", ".jpeg", ".png", ".webp", ".bmp":
+	case ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg":
 		return Image
 	case ".gif":
 		return GIF
@@ -44,6 +46,8 @@ type Info struct {
 	HasVisual            bool
 	// FrameRate is the visual stream's average rate, or 0 when unknown.
 	FrameRate float64
+	// Simplified marks an SVG whose picture may be incomplete; see svg.Info.
+	Simplified bool
 }
 
 func Probe(ctx context.Context, path string) (Info, error) {
@@ -53,6 +57,12 @@ func Probe(ctx context.Context, path string) (Info, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	if svg.Is(path) {
+		picture, err := svg.Probe(ctx, path)
+		info.Width, info.Height, info.Simplified = picture.Width, picture.Height, picture.Simplified
+		info.HasVisual, info.Duration = err == nil, 5
+		return info, err
+	}
 	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", path).Output()
 	if err != nil {
 		return info, fmt.Errorf("probe %s (ffprobe required): %w", filepath.Base(path), err)

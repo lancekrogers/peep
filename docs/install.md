@@ -5,20 +5,21 @@ Mermaid rendering and fonts are compiled into peep. The native executable needs 
 ## Package managers
 
 ```sh
-# Homebrew (macOS / Linux): includes FFmpeg, mpv and poppler
+# Homebrew (macOS / Linux): includes FFmpeg, mpv, poppler and librsvg
 brew install lancekrogers/tap/peep
 
 # npm (macOS / Linux, Node 22+)
 npm install -g @obedience-corp/peep
 peep setup
 
-# AUR (Arch Linux): includes FFmpeg, mpv and poppler
+# AUR (Arch Linux): includes FFmpeg, mpv, poppler and librsvg
 yay -S peep-tui-bin
 # or: paru -S peep-tui-bin
 ```
 
-For npm installs, `peep setup` checks FFmpeg, ffprobe, mpv, and the poppler
-tools used for PDF preview (`pdfinfo`, `pdftoppm`, `pdftotext`); shows the
+For npm installs, `peep setup` checks FFmpeg, ffprobe, mpv, the poppler
+tools used for PDF preview (`pdfinfo`, `pdftoppm`, `pdftotext`), and
+`rsvg-convert` from librsvg for SVGs; shows the
 Homebrew/apt-get/dnf/pacman command; and asks before running it. Enter or `n`
 cancels. Nothing is installed when all of them are present. Setup only
 installs dependencies and does not relocate or reinstall peep. Use
@@ -28,14 +29,15 @@ If no supported package manager is available, setup explains what is missing.
 Alternatively, install the tools manually:
 
 ```sh
-brew install ffmpeg mpv poppler                   # macOS / Homebrew Linux
-sudo apt install ffmpeg mpv poppler-utils         # Debian / Ubuntu
-sudo dnf install ffmpeg mpv poppler-utils         # Fedora
-sudo pacman -S ffmpeg mpv poppler                 # Arch Linux
+brew install ffmpeg mpv poppler librsvg                 # macOS / Homebrew Linux
+sudo apt install ffmpeg mpv poppler-utils librsvg2-bin   # Debian / Ubuntu
+sudo dnf install ffmpeg mpv poppler-utils librsvg2-tools # Fedora
+sudo pacman -S ffmpeg mpv poppler librsvg                # Arch Linux
 ```
 
 Without poppler, everything except PDF preview works; a selected PDF says that
-PDF preview needs poppler.
+PDF preview needs poppler. Without librsvg, SVGs still show, but filters, masks,
+patterns and embedded images may be missing.
 
 ### Optional desktop sharing tools
 

@@ -257,6 +257,9 @@ func (m *Model) View() string {
 					title += " · cells"
 				}
 			}
+			if m.preview.Simplified && m.doc == nil {
+				title += " · simplified"
+			}
 			if m.preview.Path != "" {
 				title += " · " + render.Safe(filepath.Base(m.preview.Path))
 			}
@@ -313,10 +316,19 @@ func (m *Model) View() string {
 	if m.transportVisible() {
 		status += "/play"
 	}
+	if m.svgPicture() {
+		status = "R view code · f focus · w full window · Y copy picture · Esc back"
+		if m.preview.Simplified {
+			status = "Simplified preview: some SVG effects need librsvg · run peep setup · R view code"
+		}
+	}
 	if m.doc != nil {
 		status = "Enter/f read · PgUp/PgDn scroll · R source/rendered · drag or Y copy · Esc back"
 		if m.pdf != nil {
 			status = "Enter/f read · PgUp/PgDn scroll and turn pages · R text/picture · Esc back"
+		}
+		if m.doc.Kind == "SVG" {
+			status = "f read · PgUp/PgDn scroll · R picture · drag or Y copy · Esc back"
 		}
 	}
 	if m.filter != "" || m.filtering {

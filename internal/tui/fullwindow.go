@@ -149,6 +149,9 @@ func (m *Model) fullWindowView() string {
 	case m.fullWindowTransport():
 		info += color("  · "+name+"  · click the picture to play or pause", muted)
 	default:
+		if m.preview.Simplified {
+			name += " · simplified preview"
+		}
 		info += color("  · "+name, muted)
 	}
 	lines = append(lines, fill(row+"  "+info, w, bg))
@@ -166,6 +169,11 @@ func (m *Model) fullWindowKey(key string) (cmd tea.Cmd, handled bool) {
 	case "f", "Q", "t", "tab", "shift+tab", "B", "S", "/", "ctrl+f":
 		// These change what is on screen: leave full window mode first, then act as usual.
 		m.fullWindow = false
+		return nil, false
+	case "R":
+		if m.svgPicture() {
+			m.fullWindow = false
+		}
 		return nil, false
 	case "left":
 		return press("["), true
