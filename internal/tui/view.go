@@ -314,7 +314,7 @@ func (m *Model) View() string {
 		status += "/play"
 	}
 	if m.doc != nil {
-		status = "Enter/f read · PgUp/PgDn scroll · R source/rendered · Esc back"
+		status = "Enter/f read · PgUp/PgDn scroll · R source/rendered · drag or Y copy · Esc back"
 		if m.pdf != nil {
 			status = "Enter/f read · PgUp/PgDn scroll and turn pages · R text/picture · Esc back"
 		}

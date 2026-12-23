@@ -114,6 +114,15 @@ func TestSharingRejectsInvalidSources(t *testing.T) {
 	if err := Drag(context.Background(), filepath.Join(dir, "missing")); err == nil {
 		t.Fatal("missing drag source accepted")
 	}
+	for name, data := range map[string]string{"empty": "", "binary": "a\x00b", "latin1": "caf\xe9"} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := CopyFileText(context.Background(), path); err == nil {
+			t.Fatalf("%s file accepted as text", name)
+		}
+	}
 }
 
 // Exercise Apple's PNG pasteboard API on a private named board. This test is

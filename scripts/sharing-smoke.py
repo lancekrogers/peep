@@ -32,8 +32,9 @@ try:
     s.expect(b'SHARING_FIXTURE')
     s.send(b'y'); s.expect(b'Copied path')
     assert clipboard.read_bytes() == os.fsencode(path)
-    s.send(b'Y'); s.expect(b'select an image')
-    assert clipboard.read_bytes() == os.fsencode(path), 'invalid image changed clipboard'
+    s.send(b'Y'); s.expect(b'Copied text')
+    assert clipboard.read_bytes() == path.read_bytes()
+    s.send(b'y'); s.expect(b'Copied path')
     s.send(b'\x07'); s.expect(b'Opening drag window')
     deadline = time.monotonic() + 5
     while not args_file.exists() and time.monotonic() < deadline: s.read(.1)
@@ -44,7 +45,19 @@ try:
     s.send(b'\x1b'); s.read(.3)
     s.send(b'\x07'); s.expect(b'Opening drag window')
     s.finish() # Must reap drag process and restore the terminal on quit.
-    print('PASS: path payload, invalid image, drag handoff/cancel, input modes, exit cleanup')
+    note = folder / 'note.md'
+    note.write_text('# Heading\n\nSome **bold** 雪 text.\n')
+    s = Session('markdown-copy', str(note), env_override=env)
+    s.expect('雪 text.'.encode())
+    s.send(b'Y'); s.expect(b'Copied text')
+    assert clipboard.read_bytes() == note.read_bytes(), 'Markdown source changed'
+    s.send(b'f'); s.expect(b'READ')
+    # Focused reader: text starts at column 3, row 4; Heading, blank, paragraph.
+    s.send(b'\x1b[<0;3;4M\x1b[<32;14;6M\x1b[<0;14;6m'); s.expect(b'Copied selection')
+    selected = clipboard.read_text()
+    assert selected.endswith('Some bold 雪') and 'Heading' in selected and '**' not in selected, selected
+    s.finish()
+    print('PASS: Markdown source and drag selection, path payload, drag handoff/cancel, input modes, exit cleanup')
 except BaseException:
     s.abort()
     raise

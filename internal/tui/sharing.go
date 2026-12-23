@@ -41,6 +41,9 @@ func (m *Model) share(action string) tea.Cmd {
 		m.notice = "Select a file or folder to share"
 		return nil
 	}
+	if action == "image" && m.doc != nil && m.pdf == nil && m.doc.Path == path {
+		action = "text"
+	}
 	ctx := m.ctx
 	if action == "drag" {
 		ctx, m.dragCancel = context.WithCancel(ctx)
@@ -54,6 +57,8 @@ func (m *Model) share(action string) tea.Cmd {
 		switch action {
 		case "path":
 			err = desktop.CopyPath(ctx, path)
+		case "text":
+			err = desktop.CopyFileText(ctx, path)
 		case "image":
 			err = desktop.CopyImage(ctx, path)
 		case "drag":

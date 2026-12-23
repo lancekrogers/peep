@@ -22,7 +22,7 @@ setup, use `peep setup --yes`. You can also install the tools yourself:
 
 `peep --doctor` reports missing tools. Text documents and Mermaid work without them; PDF preview needs poppler. Native image quality requires a Kitty-graphics-compatible terminal; other terminals use color-cell previews.
 
-In peep, `y` copies the selected path, `Y` copies image pixels, and `Ctrl+G`
+In peep, `y` copies the selected path, `Y` copies a document's text or an image's pixels, and `Ctrl+G`
 opens a window to drag the file into another app. macOS uses built-in desktop
 tools. Linux copying needs `wl-clipboard` on Wayland or `xclip` on X11;
 dragging needs `ripdrag` or `dragon`/`dragon-drop`. These desktop helpers are

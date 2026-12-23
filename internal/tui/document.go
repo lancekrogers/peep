@@ -29,6 +29,7 @@ func (m *Model) clearDocument() {
 	m.docLayout = document.Layout{}
 	m.docOffset = 0
 	m.docSearch = documentSearch{}
+	m.docSelect = documentSelection{}
 	m.docSource = false
 }
 func (m *Model) documentWidth() int {
@@ -106,7 +107,7 @@ func (m *Model) documentRows(w, h int) []string {
 	for i := range rows {
 		at := m.docOffset + i
 		if at < len(lines) {
-			rows[i] = highlightDocumentMatches(lines[at].Text, at, matches, m.docSearch.index)
+			rows[i] = m.highlightSelection(highlightDocumentMatches(lines[at].Text, at, matches, m.docSearch.index), at)
 		}
 	}
 	return rows

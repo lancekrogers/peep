@@ -222,11 +222,18 @@ func (m *Model) applyDocumentImage(v documentImageMsg) tea.Cmd {
 			if next.index != v.index {
 				continue
 			}
-			if m.docOffset >= old.start+old.rows {
-				m.docOffset += next.start + next.rows - old.start - old.rows
-			} else if m.docOffset >= old.start {
-				m.docOffset = next.start + min(m.docOffset-old.start, next.rows-1)
+			shift := func(row int) int {
+				if row >= old.start+old.rows {
+					return row + next.start + next.rows - old.start - old.rows
+				}
+				if row >= old.start {
+					return next.start + min(row-old.start, next.rows-1)
+				}
+				return row
 			}
+			m.docOffset = shift(m.docOffset)
+			m.docSelect.anchor.row = shift(m.docSelect.anchor.row)
+			m.docSelect.head.row = shift(m.docSelect.head.row)
 			break
 		}
 		break

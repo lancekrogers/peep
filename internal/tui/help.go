@@ -43,10 +43,10 @@ func (m *Model) helpSections() []helpSection {
 			{"Home / End", "Document start / end"}, {"PgUp / PgDn", "Previous / next page"},
 			{"/ or Ctrl+F", "Find in focused file"}, {"n / N", "Next / previous match"},
 			{"Ctrl+U", "Clear search while typing"}, {"R", "Markdown source; PDF text / picture"},
-			{"← → / h l", "Previous / next PDF page"}, {"12G · 12gg", "Go to PDF page"},
+			{"Drag mouse", "Select and copy text"}, {"← → / h l", "Previous / next PDF page"}, {"12G · 12gg", "Go to PDF page"},
 		}},
 		{"FILE ACTIONS", danger, []helpBinding{
-			{"y / Y", "Copy path / image pixels"}, {"Ctrl+G", "Open / close desktop drag window"},
+			{"y / Y", "Copy path / document text or image"}, {"Ctrl+G", "Open / close desktop drag window"},
 			{"e", "Open in default editor"}, {"Ctrl+R", "Rename"}, {"M", "Move"},
 			{"d / Delete", "Delete with confirmation"}, {"y in dialog", "Confirm deletion, including contents"},
 			{"Enter / Esc / n", "Cancel deletion"},

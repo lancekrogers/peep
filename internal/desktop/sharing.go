@@ -13,7 +13,9 @@ import (
 	"runtime"
 	"strings"
 	"time"
+	"unicode/utf8"
 
+	"github.com/lancekrogers/peep/internal/document"
 	"github.com/lancekrogers/peep/internal/media"
 )
 
@@ -94,13 +96,42 @@ func CopyPath(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
+	return CopyText(ctx, path)
+}
+
+const maxCopyText = 64 << 20
+
+// CopyFileText copies a text file's exact contents, not the capped preview.
+func CopyFileText(ctx context.Context, path string) error {
+	f, err := document.OpenRegular(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxCopyText+1))
+	if err != nil {
+		return fmt.Errorf("copy text: %w", err)
+	}
+	if len(data) > maxCopyText {
+		return fmt.Errorf("file exceeds the %d MiB copy limit", maxCopyText>>20)
+	}
+	if len(data) == 0 {
+		return fmt.Errorf("file is empty; nothing to copy")
+	}
+	if !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+		return fmt.Errorf("file is no longer UTF-8 text")
+	}
+	return CopyText(ctx, string(data))
+}
+
+func CopyText(ctx context.Context, text string) error {
 	args, err := local().clipboard(false)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	return command(ctx, args, strings.NewReader(path), nil)
+	return command(ctx, args, strings.NewReader(text), nil)
 }
 
 // CopyImage copies full-resolution pixels, not the downscaled terminal preview.
@@ -184,6 +215,10 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 func command(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Stdin, cmd.Stdout = in, out
+	if filepath.Base(args[0]) == "pbcopy" {
+		// pbcopy reads stdin as Mac Roman unless the locale is UTF-8.
+		cmd.Env = append(os.Environ(), "LC_ALL=en_US.UTF-8")
+	}
 	// Clipboard helpers fork persistent selection owners. Give their diagnostics
 	// a real file descriptor rather than an os/exec pipe that the child can keep
 	// open after the launcher exits (which would hang Cmd.Wait).
