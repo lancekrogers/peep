@@ -48,6 +48,8 @@ The open folder updates on its own. Files added, removed or renamed by other pro
 | `PgUp/PgDn` | Page through document preview, otherwise file list or queue |
 | `j/k`, arrows, Home/End in document focus | Scroll document / beginning / end |
 | `R` on Markdown | Toggle styled Markdown and source |
+| Drag over document text | Select and copy it |
+| `Y` on a document | Copy the whole file's text |
 | `R` on a PDF | Toggle page picture and page text |
 | `h/l`, left/right in PDF focus | Previous / next page |
 | `12G` / `12gg` in PDF focus | Go to page 12; `gg`/Home first page, `G`/End bottom of the last page |
@@ -113,10 +115,17 @@ The editor command supports quoted paths and arguments, without shell expansion.
 ### Copy and drag files to other apps
 
 - `y`: copy the exact absolute path to the desktop clipboard, with no added quotes or newline.
-- `Y`: copy the selected image's pixels for pasting into apps that accept images.
+- `Y` on an image: copy its pixels for pasting into apps that accept images.
+- `Y` on a Markdown or text preview: copy the whole file exactly as written, up to 64 MiB, even when the preview is truncated.
+- Drag over a Markdown, text or PDF-text preview: select text and copy it on release.
 - `Ctrl+G`: open a small desktop window; drag its icon into a chat, upload area, or another app. Press `Ctrl+G` again to close it.
 
-These actions use the selected browser/queue entry, or the displayed file when
+Dragging past the top or bottom edge scrolls while you keep moving the mouse. The
+selection copies what is on screen: rendered text by default, or Markdown syntax after
+`R` switches to source (tabs appear as spaces there; `Y` keeps them). Soft-wrapped
+source lines are joined again. A click or Escape clears the selection.
+
+The keys use the selected browser/queue entry, or the displayed file when
 the preview is focused. Copy image retains the original resolution, uses the
 first frame of a GIF, and never changes the original. FFmpeg converts it to PNG
 with a 30-second deadline and a 64 MiB output limit; errors leave the clipboard

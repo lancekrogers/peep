@@ -72,6 +72,7 @@ type Model struct {
 	docLayout                                 document.Layout
 	docOffset                                 int
 	docSearch                                 documentSearch
+	docSelect                                 documentSelection
 	docSource                                 bool
 	stopPending                               bool
 	seekStep                                  time.Duration

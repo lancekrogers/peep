@@ -64,3 +64,20 @@ func TestParentCannotBeShared(t *testing.T) {
 		t.Fatal("synthetic parent shared")
 	}
 }
+
+func TestCopyContentsFollowsPreviewKind(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "note.md")
+	for _, tc := range []struct {
+		name string
+		pdf  *pdfView
+		want string
+	}{{"document", nil, "text"}, {"pdf", &pdfView{}, "image"}} {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		m := &Model{ctx: ctx, focus: true, doc: &document.Document{Path: path}, pdf: tc.pdf}
+		cmd := m.share("image")
+		if msg := cmd().(sharingMsg); msg.action != tc.want || msg.err == nil {
+			t.Fatalf("%s: %+v", tc.name, msg)
+		}
+	}
+}

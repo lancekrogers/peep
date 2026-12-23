@@ -204,6 +204,10 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 			m.timeline = false
 			return nil
 		}
+		if m.documentSelected() {
+			m.docSelect = documentSelection{}
+			return nil
+		}
 		if m.showQueue {
 			m.showQueue = false
 		} else if m.focus {

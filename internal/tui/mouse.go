@@ -61,6 +61,9 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		m.timeline = false
 		return m.previewSelection()
 	}
+	if cmd, handled := m.documentSelectMouse(msg); handled {
+		return cmd
+	}
 	if msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft || m.help {
 		return nil
 	}
