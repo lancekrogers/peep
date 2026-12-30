@@ -6,12 +6,15 @@ import (
 )
 
 // ImagePlacement is an immutable decoded image and its visible viewport crop.
-// Slots are assigned by the compositor, never by document content.
+// Slots are assigned by the compositor, never by document content. X, Y, Width
+// and Height are the crop in pixels. Row and TotalRows are the same crop in
+// cells: the first visible row, and the height of the whole picture.
 type ImagePlacement struct {
 	PNG                 []byte
 	Key                 int
 	Rect                Placement
 	X, Y, Width, Height int
+	Row, TotalRows      int
 }
 type placedImage struct {
 	Key                 int
@@ -41,7 +44,8 @@ func (w *KittyWriter) imagesChanged() bool {
 	}
 	return false
 }
-func (w *KittyWriter) deleteImage(id int) string {
+func (w *KittyWriter) deleteImage(id int) string { return kittyDelete(id) }
+func kittyDelete(id int) string {
 	return fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", id)
 }
 func (w *KittyWriter) writeImages(buf *bytes.Buffer) {

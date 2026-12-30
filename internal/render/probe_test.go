@@ -134,7 +134,8 @@ func TestReadAssemblesSplitProbeReply(t *testing.T) {
 	p := &ProbeInput{File: r, id: 42, result: make(chan bool, 1)}
 	go func() {
 		_, _ = w.Write([]byte("\x1b_Gi=42;OK"))
-		time.Sleep(5 * time.Millisecond)
+		// Longer than one poll: slow links split replies by more than that.
+		time.Sleep(40 * time.Millisecond)
 		_, _ = w.Write([]byte("\x1b\\q"))
 	}()
 	buf := make([]byte, 256)

@@ -80,7 +80,18 @@ func (p *ProbeInput) Read(dst []byte) (int, error) {
 		}
 		fds := []unix.PollFd{{Fd: int32(p.Fd()), Events: unix.POLLIN}}
 		ready, pollErr := unix.Poll(fds, 20)
-		if pollErr != nil || ready == 0 || fds[0].Revents&unix.POLLIN == 0 {
+		if pollErr != nil {
+			break
+		}
+		if ready == 0 {
+			// A lone Escape is most likely the key itself. Anything longer is
+			// certainly the start of a sequence, so give it the full wait.
+			if data[len(data)-1] == 0x1b {
+				break
+			}
+			continue
+		}
+		if fds[0].Revents&unix.POLLIN == 0 {
 			break
 		}
 	}

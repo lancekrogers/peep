@@ -7,6 +7,7 @@ just                   # list recipes
 just check             # format check, vet, race tests, build
 just test-integration  # generated fixtures + real ffmpeg/mpv; null audio output
 just test-tui          # real PTY interaction, resize, controls, process cleanup
+just test-terminals    # pixels in real terminals on a virtual display (needs Docker)
 just build-all         # macOS/Linux, arm64/amd64; compile only
 ```
 

@@ -115,10 +115,7 @@ func run() error {
 	}
 	if *doctor {
 		missing := false
-		if *renderer == "auto" && os.Getenv("TMUX") == "" && os.Getenv("STY") == "" {
-			mode = "auto (capability probe at startup)"
-		}
-		fmt.Println("peep", buildVersion(), "· image/video renderer:", mode)
+		fmt.Println("peep", buildVersion(), "· image/video renderer:", describeRenderer(context.Background(), *renderer, mode))
 		for _, name := range installation.Tools {
 			path, err := exec.LookPath(name)
 			if err != nil {
@@ -205,7 +202,20 @@ func run() error {
 	filtered := render.NewProbeInput(input)
 	options := []tea.ProgramOption{tea.WithInput(filtered), tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithContext(ctx), tea.WithoutSignalHandler()}
 	var app tea.Model = model
-	probe := *renderer == "auto" && os.Getenv("TMUX") == "" && os.Getenv("STY") == ""
+	probe := *renderer == "auto" && !multiplexed()
+	if *renderer != "cells" && multiplexed() {
+		writer, restore, err := tmuxGraphics(ctx, mode == "kitty")
+		defer restore()
+		if err != nil && mode == "kitty" {
+			return err
+		}
+		if writer != nil {
+			defer writer.Close()
+			model.SetGraphics(writer)
+			options = append(options, tea.WithOutput(writer))
+			mode = "tmux"
+		}
+	}
 	if mode == "kitty" || probe {
 		writer := render.NewKittyWriter(os.Stdout)
 		defer writer.Close()
