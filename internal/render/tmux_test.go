@@ -61,6 +61,19 @@ func TestTmuxPlaceholderSupport(t *testing.T) {
 	}
 }
 
+func TestTmuxSixelSupport(t *testing.T) {
+	for clients, want := range map[string]bool{
+		"XTerm(398)|xterm-256color|256,sixel,title": true,
+		"foot 1.2|foot|sixel\niTerm2|xterm|title":   false,
+		"kitty(0.42)|xterm-kitty|title":             false,
+		"":                                          false,
+	} {
+		if err := (&fakeTmux{clients: clients}).tmux().SixelSupport(t.Context()); (err == nil) != want {
+			t.Errorf("%q: %v", clients, err)
+		}
+	}
+}
+
 func TestTmuxPassthroughOption(t *testing.T) {
 	turnOn, undo := "set-option -p -t %1 allow-passthrough on", "set-option -pu -t %1 allow-passthrough"
 	for name, tt := range map[string]struct {

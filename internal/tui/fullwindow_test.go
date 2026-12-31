@@ -1,7 +1,10 @@
 package tui
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/png"
 	"strings"
 	"testing"
 
@@ -321,5 +324,33 @@ func TestFullWindowPlacementIsFittedToThePicture(t *testing.T) {
 	fitted := render.FitPlacement(area, 1000, 200, 10, 20)
 	if fitted.Rows >= rows || fitted.Y == 0 {
 		t.Fatalf("a wide picture should leave bars above and below, got %+v in %+v", fitted, area)
+	}
+}
+
+type placedGraphics struct {
+	bytes.Buffer
+	rect render.Placement
+}
+
+func (*placedGraphics) Fd() uintptr                                       { return 0 }
+func (*placedGraphics) SetImages([]render.ImagePlacement)                 {}
+func (*placedGraphics) FrameRate() int                                    { return 0 }
+func (*placedGraphics) Close() error                                      { return nil }
+func (g *placedGraphics) Set(_ []byte, _ int, r render.Placement, _ bool) { g.rect = r }
+
+func TestPanePictureKeepsItsShape(t *testing.T) {
+	m := fullWindowModel(t)
+	g := &placedGraphics{}
+	m.graphics = g
+	m.cellPixels = func() (int, int) { return 10, 20 }
+	var tall bytes.Buffer
+	if err := png.Encode(&tall, image.NewGray(image.Rect(0, 0, 100, 400))); err != nil {
+		t.Fatal(err)
+	}
+	m.nativePNG = tall.Bytes()
+	m.syncGraphics()
+	_, _, columns, rows := m.pictureArea()
+	if g.rect.Rows != rows || g.rect.Columns >= columns/2 {
+		t.Fatalf("a 1:4 picture was placed at %+v in a %d by %d pane", g.rect, columns, rows)
 	}
 }

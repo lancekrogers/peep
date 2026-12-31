@@ -720,13 +720,10 @@ func (m *Model) syncGraphics() {
 		}
 		return
 	}
-	rect := render.Placement{X: x, Y: y, Columns: columns, Rows: rows}
-	if m.fullWindowActive() {
-		// The terminal stretches a picture to the cells it is given, so fit it to its own shape.
-		cellW, cellH := m.pdfCellSize()
-		imgW, imgH := render.PNGSize(m.nativePNG)
-		rect = render.FitPlacement(rect, imgW, imgH, cellW, cellH)
-	}
+	// The terminal stretches a picture to the cells it is given, so fit it to its own shape.
+	cellW, cellH := m.pdfCellSize()
+	imgW, imgH := render.PNGSize(m.nativePNG)
+	rect := render.FitPlacement(render.Placement{X: x, Y: y, Columns: columns, Rows: rows}, imgW, imgH, cellW, cellH)
 	if m.displayingActive && m.active.Kind == media.Audio {
 		cover, _ := m.coverLayout(columns, rows)
 		rect = render.Placement{X: x + cover.X, Y: y + cover.Y, Columns: cover.Columns, Rows: cover.Rows}
