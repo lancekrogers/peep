@@ -53,6 +53,8 @@ const (
 	cellReply
 	sixelSizeReply
 	attributesReply
+	// colorsReply answers the request for more Sixel colors. Nothing needs it.
+	colorsReply
 )
 
 type reply struct {
@@ -71,6 +73,7 @@ var replyPatterns = []struct {
 	{cellReply, regexp.MustCompile(`^\x1b\[6;(\d+;\d+)t`)},
 	{sixelSizeReply, regexp.MustCompile(`^\x1b\[\?2;([\d;]*)S`)},
 	{attributesReply, regexp.MustCompile(`^\x1b\[\?([\d;]*)c`)},
+	{colorsReply, regexp.MustCompile(`^\x1b\[\?1;([\d;]*)S`)},
 }
 
 // stripReplies separates terminal answers from keys. A Kitty answer about an

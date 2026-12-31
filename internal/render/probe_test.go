@@ -25,6 +25,7 @@ func TestProbeRepliesPreserveKeys(t *testing.T) {
 		{"keys", "\x1b[A\x03\x1b", nil, "\x1b[A\x03\x1b"},
 		{"everything between keys", "a\x1bP>|WezTerm 2024\x1b\\b\x1b[6;18;9tc\x1b[?2;0;1000;900Sd\x1b[?62;4;22ce",
 			[]reply{{nameReply, "WezTerm 2024"}, {cellReply, "18;9"}, {sixelSizeReply, "0;1000;900"}, {attributesReply, "62;4;22"}}, "abcde"},
+		{"palette answer", "a\x1b[?1;0;256Sb", []reply{{colorsReply, "0;256"}}, "ab"},
 		{"lookalike keys", "\x1bP\x1b[6~\x1b[1;5C\x1b[<65;70;26M", nil, "\x1bP\x1b[6~\x1b[1;5C\x1b[<65;70;26M"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
