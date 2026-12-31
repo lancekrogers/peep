@@ -273,7 +273,7 @@ func (m *Model) documentGraphics(x, y int) []render.ImagePlacement {
 		im := entry.image
 		cropY := (top - slot.start) * im.Height / slot.rows
 		cropEnd := (bottom - slot.start) * im.Height / slot.rows
-		images = append(images, render.ImagePlacement{PNG: im.PNG, Key: entry.key, Rect: render.Placement{X: x, Y: y + top - m.docOffset, Columns: slot.columns, Rows: bottom - top}, Y: cropY, Width: im.Width, Height: max(1, cropEnd-cropY)})
+		images = append(images, render.ImagePlacement{PNG: im.PNG, Key: entry.key, Rect: render.Placement{X: x, Y: y + top - m.docOffset, Columns: slot.columns, Rows: bottom - top}, Y: cropY, Width: im.Width, Height: max(1, cropEnd-cropY), Row: top - slot.start, TotalRows: slot.rows})
 	}
 	return images
 }

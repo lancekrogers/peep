@@ -83,7 +83,7 @@ type Model struct {
 	bands, bandTarget                         [media.SpectrumBands]float64
 	spectrumError                             string
 	startState                                string
-	graphics                                  *render.KittyWriter
+	graphics                                  render.Graphics
 	nativePNG                                 []byte
 	nativeRevision                            int
 	previews                                  *previewCache
@@ -697,7 +697,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) SetGraphics(writer *render.KittyWriter) { m.graphics = writer }
+func (m *Model) SetGraphics(writer render.Graphics) { m.graphics = writer }
 
 // SetVolume sets the volume shown and used for the spectrum, 0 to 100. The player is started at the same
 // volume by the caller.

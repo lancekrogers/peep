@@ -88,3 +88,10 @@ test-video-playback: build
 # iTerm graphics replies must not restart previews or act as keyboard input.
 test-iterm-previews: build fixtures
     python3 scripts/iterm-preview-smoke.py
+
+# Pixels in real terminal emulators on a virtual display, in a container. Screenshots land in tmp/terminals.
+test-terminals:
+    mkdir -p tmp/terminals
+    CGO_ENABLED=0 GOOS=linux GOARCH="$(docker info --format '{{{{.Architecture}}' | sed 's/aarch64/arm64/;s/x86_64/amd64/')" go build -o tmp/terminals/peep ./cmd/peep
+    docker build -q -t peep-terminals scripts/terminal-graphics
+    docker run --rm -v "$PWD/tmp/terminals/peep:/usr/local/bin/peep:ro" -v "$PWD/examples:/examples:ro" -v "$PWD/scripts/terminal-graphics:/scripts:ro" -v "$PWD/tmp/terminals:/out" peep-terminals python3 /scripts/run.py

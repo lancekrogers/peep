@@ -134,8 +134,8 @@ poppler, which Homebrew and AUR install with peep; with npm, run `peep setup`.
 | `,` | Change the seek step |
 | `?` · `q` | All controls · quit |
 
-Native image quality requires a Kitty-graphics-compatible terminal. Other terminals
-use color-cell previews; Mermaid stays readable as source. Audio plays on the host
+Native image quality requires a Kitty-graphics-compatible terminal, and works inside
+tmux on kitty and Ghostty. Other terminals use color-cell previews; Mermaid stays readable as source. Audio plays on the host
 running peep. [Terminal compatibility →](docs/terminal-graphics.md)
 
 [Full user guide](docs/usage.md) · [Development](docs/development.md) · [Architecture](docs/architecture.md)

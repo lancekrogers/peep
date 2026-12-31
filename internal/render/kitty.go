@@ -29,7 +29,7 @@ type Placement struct{ X, Y, Columns, Rows int }
 // image commands, places images after text, and removes owned images on exit.
 // Fd preserves Bubble Tea's TTY-size detection when using this output wrapper.
 type KittyWriter struct {
-	frameTimes                []time.Time
+	frames                    frameMeter
 	images                    []ImagePlacement
 	imageStates               map[int]placedImage
 	timer                     *time.Timer
@@ -131,37 +131,32 @@ func (w *KittyWriter) writeLocked(p []byte) (int, error) {
 		return 0, err
 	}
 	if uploadedFrame {
-		now := time.Now()
-		w.frameTimes = append(w.frameTimes, now)
-		first := 0
-		for first < len(w.frameTimes) && now.Sub(w.frameTimes[first]) >= time.Second {
-			first++
-		}
-		w.frameTimes = w.frameTimes[first:]
+		w.frames.add(time.Now())
 	}
 	return len(p), nil
 }
-func kittyUpload(png []byte, id int) string {
+func kittyUpload(png []byte, id int) string { return strings.Join(kittyChunks(png, id), "") }
+
+// kittyChunks splits an upload into the 4096-character commands Kitty accepts.
+func kittyChunks(png []byte, id int) []string {
 	data := base64.StdEncoding.EncodeToString(png)
-	var b strings.Builder
+	var chunks []string
 	for offset := 0; offset < len(data); offset += 4096 {
 		end := min(offset+4096, len(data))
 		more := 0
 		if end < len(data) {
 			more = 1
 		}
-		if offset == 0 {
-			fmt.Fprintf(&b, "\x1b_Ga=t,f=100,t=d,i=%d,q=2,m=%d;", id, more)
-		} else {
+		header := fmt.Sprintf("a=t,f=100,t=d,i=%d,q=2,m=%d", id, more)
+		if offset > 0 {
 			// iTerm evaluates reply verbosity on the final chunk rather than
 			// inheriting it from the first. Keep every chunk quiet so its ACK
 			// cannot reach the TUI as keystrokes and restart the preview.
-			fmt.Fprintf(&b, "\x1b_Gm=%d,q=2;", more)
+			header = fmt.Sprintf("m=%d,q=2", more)
 		}
-		b.WriteString(data[offset:end])
-		b.WriteString("\x1b\\")
+		chunks = append(chunks, "\x1b_G"+header+";"+data[offset:end]+"\x1b\\")
 	}
-	return b.String()
+	return chunks
 }
 
 func (w *KittyWriter) Read(p []byte) (int, error) {
@@ -196,15 +191,9 @@ func (w *KittyWriter) Close() error {
 }
 
 // FrameRate counts complete new video frames sent to the terminal in the last
-// second. It cannot measure the terminal emulator's physical refresh rate.
+// second.
 func (w *KittyWriter) FrameRate() int {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	count := 0
-	for _, at := range w.frameTimes {
-		if time.Since(at) < time.Second {
-			count++
-		}
-	}
-	return count
+	return w.frames.rate()
 }

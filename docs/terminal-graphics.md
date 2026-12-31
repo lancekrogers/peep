@@ -9,6 +9,14 @@ The preview title shows `native` or `cells`. Cells draw the image with colored t
 
 Auto mode tests support at startup. If the client does not answer or rejects the query, peep keeps the cell fallback. A smaller terminal font can provide more cells, within the decode cap, but cannot match native photo quality. Peep does not yet implement Sixel or iTerm2 image adapters. `--renderer=kitty` forces the protocol only when you know the client supports it; it cannot add support to the client.
 
+## Inside tmux
+
+Pictures, PDF pages and video use native graphics inside tmux when every terminal attached to the session is kitty 0.28 or newer, or Ghostty. The picture belongs to its pane: it follows splits, window switches and scrolling. If another terminal is attached to the same session, peep uses color cells, because that terminal could not draw the picture.
+
+tmux has to forward pictures to the terminal. If its `allow-passthrough` option is off by default, peep turns it on for its own pane and restores it on exit. If you turned the option off for the pane or window yourself, peep leaves it off and uses color cells. `peep --doctor` says which renderer it picked and why.
+
+A picture is sent once. If you detach and attach from a different terminal while peep is open, move to another file and back to send it again. GNU screen always uses color cells.
+
 ## Current limits
 
 - Implemented: directory navigation, hidden-file toggle, filename filtering, still and animated previews, in-terminal video, music playback, tags, and an audio-reactive spectrum, embedded cover art when FFmpeg exposes it (in previews, and above the spectrum during playback), mixed queues, transport, speed, volume, repeat, and responsive focus/queue views.
