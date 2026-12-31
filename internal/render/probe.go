@@ -6,44 +6,55 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strconv"
-	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
 
 // ProbeInput preserves the terminal file interface, strips replies to our
-// graphics query, and passes ordinary keys to Bubble Tea. It holds back a
+// graphics queries, and passes ordinary keys to Bubble Tea. It holds back a
 // trailing escape sequence a terminal split across reads, so a fragment is
 // never parsed as literal text or a stray shortcut.
 type ProbeInput struct {
 	*os.File
 	id      int
-	result  chan bool
+	replies chan reply
 	pending []byte
 }
 
 func NewProbeInput(file *os.File) *ProbeInput {
-	return &ProbeInput{File: file, id: os.Getpid() + 100000, result: make(chan bool, 1)}
+	return &ProbeInput{File: file, id: os.Getpid() + 100000, replies: make(chan reply, 16)}
 }
 
-// Detect queries without creating an image. A missing or negative reply selects
-// cells. Explicit renderer overrides and multiplexers never call this method.
-func (p *ProbeInput) Detect(ctx context.Context, out io.Writer) bool {
-	query := fmt.Sprintf("\x1b_Gi=%d,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\", p.id)
+// Detect asks the terminal what it can draw, without creating an image. The
+// last question is one nearly every terminal answers, and answers come in
+// order, so that reply ends the wait. A terminal that answers nothing gets
+// color cells.
+//
+// direct says no multiplexer is in between. tmux and GNU screen take the Kitty
+// query for a new window title, so it is left out there.
+func (p *ProbeInput) Detect(ctx context.Context, out io.Writer, direct bool) Capabilities {
+	var found Capabilities
+	query := terminalQueries
+	if direct {
+		query = fmt.Sprintf("\x1b_Gi=%d,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\", p.id) + query
+	}
 	if _, err := io.WriteString(out, query); err != nil {
-		return false
+		return found
 	}
 	timer := time.NewTimer(350 * time.Millisecond)
 	defer timer.Stop()
-	select {
-	case supported := <-p.result:
-		return supported
-	case <-timer.C:
-		return false
-	case <-ctx.Done():
-		return false
+	for {
+		select {
+		case r := <-p.replies:
+			if r.apply(&found) {
+				return found
+			}
+		case <-timer.C:
+			return found
+		case <-ctx.Done():
+			return Capabilities{}
+		}
 	}
 }
 
@@ -86,7 +97,7 @@ func (p *ProbeInput) Read(dst []byte) (int, error) {
 		if ready == 0 {
 			// A lone Escape is most likely the key itself. Anything longer is
 			// certainly the start of a sequence, so give it the full wait.
-			if data[len(data)-1] == 0x1b {
+			if last := len(data) - 1; data[last] == 0x1b && !incompleteInput(data[:last]) {
 				break
 			}
 			continue
@@ -95,10 +106,10 @@ func (p *ProbeInput) Read(dst []byte) (int, error) {
 			break
 		}
 	}
-	clean, found, supported := stripProbeReply(data, p.id)
-	if found {
+	clean, replies := stripReplies(data, p.id)
+	for _, r := range replies {
 		select {
-		case p.result <- supported:
+		case p.replies <- r:
 		default:
 		}
 	}
@@ -145,7 +156,7 @@ func incompleteInput(data []byte) bool {
 		return true
 	}
 	switch rest[1] {
-	case '_': // APC opener with no terminator after it: still incomplete
+	case '_', 'P': // APC or DCS opener with no terminator after it: still incomplete
 		return true
 	case '[': // CSI: parameters and intermediates, then a final byte 0x40-0x7e
 		for _, b := range rest[2:] {
@@ -158,38 +169,4 @@ func incompleteInput(data []byte) bool {
 		return len(rest) < 3
 	}
 	return false
-}
-
-func stripProbeReply(data []byte, id int) ([]byte, bool, bool) {
-	var clean []byte
-	found, supported := false, false
-	for len(data) > 0 {
-		start := bytes.Index(data, []byte("\x1b_G"))
-		if start < 0 {
-			clean = append(clean, data...)
-			break
-		}
-		end := bytes.Index(data[start:], []byte("\x1b\\"))
-		if end < 0 {
-			clean = append(clean, data...)
-			break
-		}
-		end += start + 2
-		header, payload, ok := strings.Cut(string(data[start+3:end-2]), ";")
-		matches := false
-		for _, field := range strings.Split(header, ",") {
-			if field == "i="+strconv.Itoa(id) {
-				matches = true
-			}
-		}
-		clean = append(clean, data[:start]...)
-		if ok && matches {
-			found = true
-			supported = payload == "OK"
-		} else {
-			clean = append(clean, data[start:end]...)
-		}
-		data = data[end:]
-	}
-	return clean, found, supported
 }

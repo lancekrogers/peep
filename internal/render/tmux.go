@@ -1,11 +1,13 @@
 package render
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -36,29 +38,44 @@ func CurrentTmux() (t Tmux, ok bool) {
 // PlaceholderSupport returns nil when every terminal attached to the session can
 // draw Kitty placeholders. Otherwise the error says why not. A picture made of
 // placeholder cells is unreadable in a terminal that does not know them, so one
-// unsupported viewer is enough to keep color cells.
+// unsupported viewer is enough to rule them out.
 func (t Tmux) PlaceholderSupport(ctx context.Context) error {
+	return t.everyClient(ctx, "Kitty placeholders", func(c tmuxClient) bool {
+		return drawsPlaceholders(c.kind) || (c.kind == "" && drawsPlaceholders(strings.TrimPrefix(c.term, "xterm-")))
+	})
+}
+
+// SixelSupport returns nil when tmux knows that every attached terminal draws
+// Sixel. tmux itself may still be built without it, which its answer to a
+// device attributes query shows.
+func (t Tmux) SixelSupport(ctx context.Context) error {
+	return t.everyClient(ctx, "Sixel", func(c tmuxClient) bool {
+		return slices.Contains(strings.Split(c.features, ","), "sixel")
+	})
+}
+
+// tmuxClient is an attached terminal. kind is its own answer, and term its TERM.
+type tmuxClient struct{ kind, term, features string }
+
+func (t Tmux) everyClient(ctx context.Context, what string, draws func(tmuxClient) bool) error {
 	ctx, cancel := context.WithTimeout(ctx, tmuxTimeout)
 	defer cancel()
 	session, err := t.run(ctx, "display-message", "-p", "-t", t.pane, "#{session_id}")
 	if err != nil {
 		return fmt.Errorf("ask tmux for its session: %w", err)
 	}
-	clients, err := t.run(ctx, "list-clients", "-t", session, "-F", "#{client_termtype}|#{client_termname}")
+	clients, err := t.run(ctx, "list-clients", "-t", session, "-F", "#{client_termtype}|#{client_termname}|#{client_termfeatures}")
 	if err != nil {
 		return fmt.Errorf("ask tmux for its terminals: %w", err)
 	}
 	if clients == "" {
 		return errors.New("no terminal is attached to this tmux session")
 	}
-	for client := range strings.SplitSeq(clients, "\n") {
-		// The type is the terminal's own answer; the name is its TERM setting.
-		kind, name, _ := strings.Cut(client, "|")
-		if !drawsPlaceholders(kind) && (kind != "" || !drawsPlaceholders(strings.TrimPrefix(name, "xterm-"))) {
-			if kind == "" {
-				kind = name
-			}
-			return fmt.Errorf("%s does not draw Kitty placeholders", Safe(kind))
+	for line := range strings.SplitSeq(clients, "\n") {
+		kind, rest, _ := strings.Cut(line, "|")
+		term, features, _ := strings.Cut(rest, "|")
+		if c := (tmuxClient{kind, term, features}); !draws(c) {
+			return fmt.Errorf("%s does not draw %s", Safe(cmp.Or(c.kind, c.term)), what)
 		}
 	}
 	return nil

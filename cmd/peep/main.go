@@ -48,7 +48,7 @@ func run() error {
 	noDeps := flags.Bool("no-deps", false, "skip media dependency setup during --install")
 	licenses := flags.Bool("licenses", false, "show embedded Mermaid license and third-party notices")
 	showVersion := flags.Bool("version", false, "show version")
-	renderer := flags.String("renderer", "auto", "image/video renderer: auto, kitty, or cells")
+	renderer := flags.String("renderer", "auto", "image/video renderer: auto, kitty, iterm2, sixel, or cells")
 	audio := flags.String("audio-output", "", "mpv audio output override (null for automated tests)")
 	volumeFlag := flags.Float64("volume", 0, "playback volume 0–100 for this run (default: the last volume you set, or 70)")
 	flags.Usage = func() {
@@ -201,30 +201,13 @@ func run() error {
 	// shortcuts (for example a mouse wheel over the file list).
 	filtered := render.NewProbeInput(input)
 	options := []tea.ProgramOption{tea.WithInput(filtered), tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithContext(ctx), tea.WithoutSignalHandler()}
-	var app tea.Model = model
-	probe := *renderer == "auto" && !multiplexed()
-	if *renderer != "cells" && multiplexed() {
-		writer, restore, err := tmuxGraphics(ctx, mode == "kitty")
-		defer restore()
-		if err != nil && mode == "kitty" {
-			return err
-		}
-		if writer != nil {
-			defer writer.Close()
-			model.SetGraphics(writer)
-			options = append(options, tea.WithOutput(writer))
-			mode = "tmux"
-		}
+	app, output, closeGraphics, err := setupGraphics(ctx, *renderer, model, filtered)
+	defer closeGraphics()
+	if err != nil {
+		return err
 	}
-	if mode == "kitty" || probe {
-		writer := render.NewKittyWriter(os.Stdout)
-		defer writer.Close()
-		if probe {
-			app = &probingModel{model: model, input: filtered, output: writer, ctx: ctx}
-		} else {
-			model.SetGraphics(writer)
-		}
-		options = append(options, tea.WithOutput(writer))
+	if output != nil {
+		options = append(options, tea.WithOutput(output))
 	}
 	_, err = tea.NewProgram(app, options...).Run()
 	interrupted := ctx.Err() != nil

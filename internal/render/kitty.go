@@ -11,16 +11,16 @@ import (
 	"time"
 )
 
-// Renderer validates the override. Auto starts with cells until a terminal
-// capability probe succeeds; no environment variable implies graphics support.
+// Renderer validates the override. Auto starts with cells until the terminal
+// answers a query; no environment variable implies graphics support.
 func Renderer(request string) (string, error) {
-	if request == "cells" || request == "kitty" {
+	switch request {
+	case "cells", "kitty", "iterm2", "sixel":
 		return request, nil
+	case "auto":
+		return "cells", nil
 	}
-	if request != "auto" {
-		return "", fmt.Errorf("unknown renderer %q; use auto, kitty, or cells", request)
-	}
-	return "cells", nil
+	return "", fmt.Errorf("unknown renderer %q; use auto, kitty, iterm2, sixel, or cells", request)
 }
 
 type Placement struct{ X, Y, Columns, Rows int }
