@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import statistics
@@ -143,6 +144,45 @@ try:
     assert b'/12 FPS sent/target' in clean and b'/24 FPS sent/target' in clean
     s.finish()
     print(f'PASS: native clock median lag {statistics.median(lags):.3f}s; after PTY stall {statistics.median(recovered):.3f}s; live 12→24 FPS')
+
+    # A decoder that takes 1.5 s to open the file, as one does for large 4K video. The sound has
+    # to wait for it, at the start and after a jump, instead of leaving the picture behind.
+    slow = folder / 'slow-bin'
+    slow.mkdir(exist_ok=True)
+    wrapper = slow / 'ffmpeg'
+    wrapper.write_text(f'#!/bin/sh\ncase "$*" in *image2pipe*fps=*|*fps=*image2pipe*) sleep 1.5;; esac\nexec {shutil.which("ffmpeg")} "$@"\n')
+    wrapper.chmod(0o755)
+    s = Session('video-slow-decoder', '--renderer=kitty', '--fps=12', '--play', str(video),
+                env_override={'PATH': f'{slow}:{os.environ["PATH"]}'})
+    s.expect(b'[Playing]')
+    conn, reader = connect_clock(s)
+    frames = Frames()
+    shown = (frames.feed(s.log) or [0])[-1]
+    def follow(seconds):
+        """The largest distance between sound and picture, and where the sound got to."""
+        global shown
+        worst, until = 0, time.monotonic() + seconds
+        while time.monotonic() < until:
+            times = frames.feed(s.read(.03))
+            if times: shown = times[-1]
+            now = clock(conn, reader)
+            worst = max(worst, abs(now - shown))
+        return worst, now
+    worst, reached = follow(4)
+    assert worst < .6 and reached > 1, ('start', worst, reached)
+    os.write(s.master, b']')
+    jump = time.monotonic()
+    while clock(conn, reader) < reached + 3:
+        assert time.monotonic() - jump < 3, 'the jump did not happen'
+    while shown < reached + 3:
+        times = frames.feed(s.read(.03))
+        if times: shown = times[-1]
+        assert time.monotonic() - jump < 6, 'no picture after the jump'
+    after, later = follow(3)
+    assert after < .6 and later > reached + 5.5, ('jump', after, later)
+    reader.close(); conn.close()
+    s.finish()
+    print(f'PASS: slow decoder, sound and picture at most {worst:.2f}s apart at the start, {after:.2f}s after a jump')
 
     for sig in (None, signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         name = 'ctrl-c' if sig is None else signal.Signals(sig).name

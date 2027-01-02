@@ -53,6 +53,8 @@ type Model struct {
 	resultBase, resultRoot, resultSelected    string
 	targetFPS                                 int
 	firstFrameAt                              time.Time
+	soundHeld                                 bool // the player waits for the first frame
+	soundHeldSince                            time.Time
 	frameTimes                                []time.Time
 	navCount                                  int
 	navG                                      bool
@@ -348,10 +350,14 @@ func (m *Model) loadState(index int, desired string) tea.Cmd {
 		}
 		m.frames = nil
 		m.pending = nil
-		m.rows = nil
-		m.nativePNG = nil
+		// The still of this same file stays until its first frame is ready.
+		if m.preview.Path != m.queue[index] {
+			m.rows = nil
+			m.nativePNG = nil
+		}
 		m.previewID++
 	}
+	m.soundHeld = false
 	m.clearSpectrum()
 	m.index = index
 	m.queueCursor = index
@@ -384,7 +390,7 @@ func (m *Model) loadState(index int, desired string) tea.Cmd {
 			}
 		}
 		if err == nil && info.Kind != media.Image {
-			err = p.Pause(ctx, desired != "Playing")
+			err = p.Pause(ctx, desired != "Playing" || waitsForPicture(info))
 		}
 		return loadedMsg{id, info, err}
 	}
@@ -587,6 +593,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.state = m.startState
 		m.last = time.Now()
+		if m.state == "Playing" && m.backend != nil && waitsForPicture(v.info) {
+			m.holdSound()
+		}
 		if m.doc != nil && !m.displayingActive {
 			return m, m.startSpectrum()
 		}
@@ -604,6 +613,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if v.seek != nil {
 			m.position = *v.seek
+			if m.state == "Playing" && m.clockedVideo() {
+				m.holdSound()
+			}
 			cmd := m.startSpectrum()
 			// A track's cover does not change with the position.
 			if m.displayingActive && m.active.Kind != media.Audio {
@@ -648,7 +660,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
-		cmds := []tea.Cmd{m.tick()}
+		cmds := []tea.Cmd{m.tick(), m.releaseSound()}
 		if hadTransport != m.transportVisible() {
 			m.timeline = false
 			cmds = append(cmds, m.requestDocumentImages())

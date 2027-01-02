@@ -478,9 +478,14 @@ func (m *Model) toggle() tea.Cmd {
 	paused := m.state == "Playing"
 	if paused {
 		m.state = "Paused"
+		m.soundHeld = false
 	} else {
 		m.state = "Playing"
 		m.last = time.Now()
+		if m.awaitingFrame() {
+			m.holdSound()
+			return nil
+		}
 	}
 	if m.active.Kind == media.Image {
 		return nil
@@ -517,6 +522,7 @@ func (m *Model) stop() tea.Cmd {
 		return nil
 	}
 	m.state = "Stopped"
+	m.soundHeld = false
 	return m.seek(0)
 }
 func (m *Model) seek(pos float64) tea.Cmd {
@@ -535,9 +541,9 @@ func (m *Model) seek(pos float64) tea.Cmd {
 		m.position = pos
 		return nil
 	}
-	stopped := m.state == "Stopped"
+	pause := m.state == "Stopped" || (m.state == "Playing" && m.clockedVideo())
 	return m.control(func(ctx context.Context, p *player.Player) error {
-		if stopped {
+		if pause {
 			if err := p.Pause(ctx, true); err != nil {
 				return err
 			}

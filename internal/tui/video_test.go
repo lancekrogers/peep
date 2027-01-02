@@ -8,6 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/lancekrogers/peep/internal/media"
+	"github.com/lancekrogers/peep/internal/player"
 	"github.com/lancekrogers/peep/internal/render"
 )
 
@@ -145,5 +146,104 @@ func TestPausedOrEndedVideoDoesNotReplayBacklog(t *testing.T) {
 		if m.pending != nil || string(m.nativePNG) != "current" {
 			t.Fatalf("%s replayed a stale frame", state)
 		}
+	}
+}
+
+// startingVideo is a video that has just been loaded: playing for the user, its player held.
+func startingVideo(t *testing.T) *Model {
+	m := videoModel()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // No decoder or player runs here.
+	m.ctx = ctx
+	m.backend = &player.Player{}
+	m.startState = "Playing"
+	m.position = 0
+	m.Update(loadedMsg{id: m.loadID, info: m.active})
+	if !m.soundHeld || m.state != "Playing" || m.busy {
+		t.Fatalf("a loaded video did not wait for its picture: holding %v, %s, busy %v", m.soundHeld, m.state, m.busy)
+	}
+	return m
+}
+
+func TestSoundWaitsForTheFirstFrame(t *testing.T) {
+	m := startingVideo(t)
+	m.Update(tickMsg(time.Now()))
+	if !m.soundHeld || m.busy {
+		t.Fatal("the player started without a picture")
+	}
+	m.Update(frameMsg{id: m.previewID, ok: true, frame: media.Frame{PNG: []byte("first")}})
+	m.Update(tickMsg(time.Now()))
+	if string(m.nativePNG) != "first" || m.soundHeld || !m.busy {
+		t.Fatal("the first frame did not start the player")
+	}
+}
+
+func TestSoundWaitsAgainAfterAJump(t *testing.T) {
+	m := videoModel()
+	m.backend = &player.Player{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	m.ctx = ctx
+	to := 40.0
+	m.Update(controlMsg{seek: &to})
+	if !m.soundHeld || m.position != 40 || string(m.nativePNG) != "current" {
+		t.Fatal("a jump while playing did not wait for its picture")
+	}
+	m.state = "Paused"
+	m.soundHeld = false
+	m.Update(controlMsg{seek: &to})
+	if m.soundHeld {
+		t.Fatal("a jump while paused would start playback")
+	}
+}
+
+func TestHeldPlayerNeverStaysSilentWithoutAPicture(t *testing.T) {
+	for name, change := range map[string]func(*Model){
+		"decoder gave up":    func(m *Model) { m.Update(frameMsg{id: m.previewID}) },
+		"browsing elsewhere": func(m *Model) { m.displayingActive = false },
+		"too slow":           func(m *Model) { m.soundHeldSince = time.Now().Add(-holdLimit) },
+	} {
+		m := startingVideo(t)
+		change(m)
+		m.Update(tickMsg(time.Now()))
+		if m.soundHeld || !m.busy {
+			t.Errorf("%s: the sound never started", name)
+		}
+	}
+}
+
+func TestPausingAHeldVideoKeepsItPaused(t *testing.T) {
+	m := startingVideo(t)
+	m.toggle()
+	m.busy = false
+	m.Update(frameMsg{id: m.previewID, ok: true, frame: media.Frame{PNG: []byte("first")}})
+	m.Update(tickMsg(time.Now()))
+	if m.state != "Paused" || m.busy || string(m.nativePNG) != "first" {
+		t.Fatal("a pause before the first frame was undone by it")
+	}
+	m = startingVideo(t)
+	m.toggle()
+	m.busy = false
+	if cmd := m.toggle(); cmd != nil || !m.soundHeld || m.state != "Playing" {
+		t.Fatal("resuming before the first frame did not wait for it")
+	}
+	m.stop()
+	if m.soundHeld || m.state != "Stopped" {
+		t.Fatal("a stopped video still waits to play")
+	}
+}
+
+func TestPlayingTheShownVideoKeepsItsStillUntilTheFirstFrame(t *testing.T) {
+	m := videoModel()
+	m.displayingActive = false
+	m.queue = []string{"video.mp4", "other.mp4"}
+	m.load(0)
+	if string(m.nativePNG) != "current" {
+		t.Fatal("the still vanished while its own video loads")
+	}
+	m.busy = false
+	m.load(1)
+	if m.nativePNG != nil {
+		t.Fatal("another video started behind this one's still")
 	}
 }
