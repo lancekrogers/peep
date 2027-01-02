@@ -33,8 +33,10 @@ func VideoBox(paneW, paneH int) (w, h int) {
 	return w, h
 }
 
+// nativeFilter keeps frames at 8 bits per channel. Left alone, FFmpeg turns 10-bit
+// video into 16-bit PNGs, more than three times the data for no visible gain.
 func nativeFilter(fps float64, maxW, maxH int) string {
-	return fmt.Sprintf("fps=%g,scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease", fps, maxW, maxH)
+	return fmt.Sprintf("fps=%g,scale=w='min(iw,%d)':h='min(ih,%d)':force_original_aspect_ratio=decrease,format=rgb24|rgba", fps, maxW, maxH)
 }
 
 // NativeFrames preserves video detail as PNG frames rather than terminal cells.

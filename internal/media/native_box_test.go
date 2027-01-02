@@ -59,6 +59,11 @@ func TestNativeFramesRejectEmptyBox(t *testing.T) {
 // makeClip writes a two-second clip of the given size with ffmpeg's test pattern.
 func makeClip(t *testing.T, w, h int) string {
 	t.Helper()
+	return makeClipAs(t, w, h, "yuv420p")
+}
+
+func makeClipAs(t *testing.T, w, h int, pixels string) string {
+	t.Helper()
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -67,7 +72,7 @@ func makeClip(t *testing.T, w, h int) string {
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi",
 		"-i", fmt.Sprintf("testsrc2=size=%dx%d:rate=24:duration=2", w, h),
-		"-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", path).CombinedOutput()
+		"-pix_fmt", pixels, "-c:v", "libx264", "-preset", "ultrafast", path).CombinedOutput()
 	if err != nil {
 		t.Skipf("ffmpeg cannot build the test clip: %v: %.200s", err, out)
 	}
@@ -119,4 +124,22 @@ func TestNativeFramesInBoxFitsTheBox(t *testing.T) {
 			t.Fatalf("small clip became %dx%d", w, h)
 		}
 	})
+}
+
+func TestNativeFramesStayEightBit(t *testing.T) {
+	path := makeClipAs(t, 320, 180, "yuv420p10le")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	frames := NativeFramesInBox(ctx, path, 0, 12, VideoCapWidth, VideoCapHeight)
+	f := <-frames
+	if f.Err != nil {
+		t.Fatal(f.Err)
+	}
+	cancel()
+	for range frames {
+	}
+	// Byte 24 of a PNG is the bit depth in its header.
+	if depth := f.PNG[24]; depth != 8 {
+		t.Fatalf("10-bit video became a %d-bit PNG", depth)
+	}
 }
