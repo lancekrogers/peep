@@ -18,10 +18,12 @@ import (
 const FPS = 12.0
 
 // hardwareDecode moves video decoding off the CPU on macOS. FFmpeg falls back
-// to software for codecs VideoToolbox cannot decode.
+// to software for codecs VideoToolbox cannot decode. By default it collects a frame
+// for every core before it hands over the first one, half a second of waiting in 4K.
+// Four threads make the hardware no slower and still serve that fallback.
 func hardwareDecode() []string {
 	if runtime.GOOS == "darwin" {
-		return []string{"-hwaccel", "videotoolbox"}
+		return []string{"-hwaccel", "videotoolbox", "-threads", "4"}
 	}
 	return nil
 }
