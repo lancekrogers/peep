@@ -42,9 +42,11 @@ type Player struct {
 }
 
 // mpvArgs is how peep starts mpv: no config file, no video, controlled over the IPC socket.
-// volume is mpv's startup volume, 0 to 100.
+// volume is mpv's startup volume, 0 to 100. mpv still decodes the picture, which is the only
+// clock a silent video has, so it decodes in hardware where it can. Only the copying decoders
+// work without a window.
 func mpvArgs(socket, audioOutput string, volume float64) []string {
-	args := []string{"--no-config", "--idle=yes", "--keep-open=yes", "--pause=yes", "--vo=null", "--audio-display=no", "--terminal=no", "--input-default-bindings=no", "--input-ipc-server=" + socket, "--volume=" + strconv.FormatFloat(volume, 'f', -1, 64)}
+	args := []string{"--no-config", "--idle=yes", "--keep-open=yes", "--pause=yes", "--vo=null", "--hwdec=auto-copy-safe", "--audio-display=no", "--terminal=no", "--input-default-bindings=no", "--input-ipc-server=" + socket, "--volume=" + strconv.FormatFloat(volume, 'f', -1, 64)}
 	if audioOutput != "" {
 		args = append(args, "--ao="+audioOutput)
 	}
